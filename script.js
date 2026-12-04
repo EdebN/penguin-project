@@ -1,7 +1,8 @@
 const $=id=>document.getElementById(id);
 const buddy=$('buddy'), frame=$('penguinFrame'), stage=$('stage');
 const base=$('penguinBase'), waveImage=$('waveAnimation');
-let sleeping=false, moodTimer=0,lastInput=0,waveTimer=0;\nlet idleSince=Date.now(), idleStage=0, manuallySleeping=false;
+let sleeping=false, moodTimer=0,lastInput=0,waveTimer=0;
+let idleSince=Date.now(), idleStage=0, manuallySleeping=false;
 const moodLabels={content:'content',happy:'feeling chirpy',focused:'in the zone',sleepy:'getting sleepy',sleeping:'fast asleep'};
 function setMood(m){$('mood').textContent=moodLabels[m]||m;$('moodDot').dataset.mood=m;}
 let gaze={x:0,y:0}, blinkStarted=0, blinkUntil=0;
@@ -57,13 +58,14 @@ $('scale').addEventListener('input',e=>{$('scaleValue').value=e.target.value+'%'
 $('wpm').addEventListener('input',e=>{const n=e.target.value;$('wpmValue').value=n;$('wpmNumber').textContent=n;});
 $('showWpm').addEventListener('change',e=>$('wpmCard').hidden=!e.target.checked);
 function react(label){const m=label==='typing away…'?'focused':label==='hello there'||label==='having a good day'?'happy':label==='quietly waiting'?'sleepy':'content';setMood(m);clearTimeout(moodTimer);moodTimer=setTimeout(()=>{if(!sleeping)setMood(lastInput&&Date.now()-lastInput<2500?'focused':'content');},2200);}
-function wakeBuddy(){sleeping=false;manuallySleeping=false;idleSince=Date.now();idleStage=0;buddy.classList.remove('sleeping');}\nfunction wave(){wakeBuddy();clearTimeout(waveTimer);frame.classList.add('is-waving');react('hello there');waveTimer=setTimeout(()=>frame.classList.remove('is-waving'),2600);}
+function wakeBuddy(){sleeping=false;manuallySleeping=false;idleSince=Date.now();idleStage=0;buddy.classList.remove('sleeping');}
+function wave(){wakeBuddy();clearTimeout(waveTimer);frame.classList.add('is-waving');react('hello there');waveTimer=setTimeout(()=>frame.classList.remove('is-waving'),2600);}
 document.querySelectorAll('[data-action]').forEach(btn=>btn.addEventListener('click',()=>{
  const a=btn.dataset.action;
  if(a==='wave')wave();
  if(a==='happy'){wave();react('having a good day');}
- if(a==='sleep'){sleeping=true;buddy.classList.add('sleeping');clearTimeout(waveTimer);frame.classList.remove('is-waving');setMood('sleeping');}
- if(a==='reset'){sleeping=false;buddy.classList.remove('sleeping');clearTimeout(waveTimer);frame.classList.remove('is-waving');setMood('content');}
+ if(a==='sleep'){sleeping=true;manuallySleeping=true;buddy.classList.add('sleeping');clearTimeout(waveTimer);frame.classList.remove('is-waving');setMood('sleeping');}
+ if(a==='reset'){wakeBuddy();clearTimeout(waveTimer);frame.classList.remove('is-waving');setMood('content');}
 }));
 const statsOverlay=$('statsOverlay');
 function openStats(){
