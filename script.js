@@ -16,19 +16,14 @@ source.onload=()=>{artReady=true;const probe=document.createElement('canvas');pr
 source.onerror=()=>{$('mood').textContent='penguin image could not load';};
 function pixelRect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),w,h);}
 function drawEye(now){
+  // Keep the original eye position. During a blink, simply close the eye
+  // by restoring the surrounding face pixels: no black line underneath it.
   const blink=now<blinkUntil||sleeping;
-  // Clear only the eye socket using a sampled face pixel, leaving the beak untouched.
   ctx.fillStyle=eyePatch;
-  ctx.fillRect(eye.x-1,eye.y-1,4,3);
-  if(blink){
-    // A short, warm dark eyelid, one pixel high. No oversized black bar.
-    ctx.fillStyle='#51483e';
-    ctx.fillRect(eye.x,eye.y,2,1);
-    return;
-  }
-  // Two-pixel pupil moves inside the eye socket in crisp one-pixel steps.
+  ctx.fillRect(eye.x-2,eye.y-2,5,5);
+  if(blink)return;
   ctx.fillStyle='#292725';
-  ctx.fillRect(eye.x+gaze.x,eye.y+gaze.y,2,1);
+  ctx.fillRect(eye.x+gaze.x-1,eye.y+gaze.y,2,2);
 }
 function drawWave(now){
   if(now>=waveUntil)return;
