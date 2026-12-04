@@ -2,6 +2,8 @@ const $=id=>document.getElementById(id);
 const buddy=$('buddy'), frame=$('penguinFrame'), stage=$('stage');
 const base=$('penguinBase'), waveImage=$('waveAnimation');
 let sleeping=false, moodTimer=0,lastInput=0,waveTimer=0;
+const moodLabels={content:'content',happy:'feeling chirpy',focused:'in the zone',sleepy:'getting sleepy',sleeping:'fast asleep'};
+function setMood(m){$('mood').textContent=moodLabels[m]||m;$('moodDot').dataset.mood=m;}
 let gaze={x:0,y:0}, blinkStarted=0, blinkUntil=0;
 let nextBlink=performance.now()+2400;
 const EYE_ASSETS='./assets/penguin%20eye/';
@@ -54,14 +56,14 @@ requestAnimationFrame(render);
 $('scale').addEventListener('input',e=>{$('scaleValue').value=e.target.value+'%';buddy.style.setProperty('--buddy-scale',e.target.value/100);});
 $('wpm').addEventListener('input',e=>{const n=e.target.value;$('wpmValue').value=n;$('wpmNumber').textContent=n;});
 $('showWpm').addEventListener('change',e=>$('wpmCard').hidden=!e.target.checked);
-function react(label){$('mood').textContent=label;clearTimeout(moodTimer);moodTimer=setTimeout(()=>{if(!sleeping)$('mood').textContent='quietly keeping you company';},1800);}
-function wave(){sleeping=false;clearTimeout(waveTimer);frame.classList.add('is-waving');react('hello there');waveTimer=setTimeout(()=>frame.classList.remove('is-waving'),2600);}
+function react(label){const m=label==='typing away…'?'focused':label==='hello there'||label==='having a good day'?'happy':label==='quietly waiting'?'sleepy':'content';setMood(m);clearTimeout(moodTimer);moodTimer=setTimeout(()=>{if(!sleeping)setMood(lastInput&&Date.now()-lastInput<2500?'focused':'content');},2200);}
+function wave(){sleeping=false;buddy.classList.remove('sleeping');clearTimeout(waveTimer);frame.classList.add('is-waving');react('hello there');waveTimer=setTimeout(()=>frame.classList.remove('is-waving'),2600);}
 document.querySelectorAll('[data-action]').forEach(btn=>btn.addEventListener('click',()=>{
  const a=btn.dataset.action;
  if(a==='wave')wave();
  if(a==='happy'){wave();react('having a good day');}
- if(a==='sleep'){sleeping=true;clearTimeout(waveTimer);frame.classList.remove('is-waving');$('mood').textContent='zzz…';}
- if(a==='reset'){sleeping=false;clearTimeout(waveTimer);frame.classList.remove('is-waving');react('quietly keeping you company');}
+ if(a==='sleep'){sleeping=true;buddy.classList.add('sleeping');clearTimeout(waveTimer);frame.classList.remove('is-waving');setMood('sleeping');}
+ if(a==='reset'){sleeping=false;buddy.classList.remove('sleeping');clearTimeout(waveTimer);frame.classList.remove('is-waving');setMood('content');}
 }));
 const statsOverlay=$('statsOverlay');
 function openStats(){
@@ -93,11 +95,22 @@ stage.addEventListener('pointermove',e=>{
   gaze={x:Math.abs(dx)<.10?0:dx<0?-1:1,y:Math.abs(dy)<.10?0:dy<0?-1:1};
 });
 // Keep the last eye pose when the pointer leaves the stage; do not fall back to the lower-resolution base sprite.
+
 const area=$('typingArea');let start=0,chars=0;window.typingBuddyPeak=0;window.typingBuddySamples=[];
+const KEY='typingBuddyEconomyV1';
+const catalog=[{id:'leaf',name:'Tiny leaf',icon:'✿',cost:20,desc:'A little botanical situation.'},{id:'crown',name:'Paper crown',icon:'♛',cost:45,desc:'Clearly in charge.'},{id:'star',name:'Orbiting star',icon:'✦',cost:35,desc:'A small celestial entourage.'},{id:'scarf',name:'Cozy scarf',icon:'〰',cost:55,desc:'For chilly spreadsheets.'},{id:'halo',name:'Golden halo',icon:'◌',cost:80,desc:'Suspiciously well behaved.'},{id:'flower',name:'Daisy',icon:'❀',cost:30,desc:'Spring, apparently.'},{id:'sparkle',name:'Sparkles',icon:'⁕',cost:65,desc:'Unreasonably sparkly.'}];
+let economy={coins:0,lifetimeChars:0,owned:[],equipped:null,stockDate:'',stock:[]};try{economy={...economy,...JSON.parse(localStorage.getItem(KEY)||'{}')};}catch{}
+function saveEconomy(){localStorage.setItem(KEY,JSON.stringify(economy));}
+function refreshEconomy(){ $('coinBalance').textContent=economy.coins;$('storeCoins').textContent=economy.coins;const words=Math.floor(economy.lifetimeChars/5),progress=words%100;$('goalProgress').textContent=progress+' / 100 words';$('goalFill').style.width=progress+'%';const item=catalog.find(x=>x.id===economy.equipped);$('cosmetic').textContent=item?item.icon:''; }
+function renderStore(){const today=new Date().toISOString().slice(0,10);if(economy.stockDate!==today||!economy.stock.length){const pool=catalog.slice();economy.stock=[];while(economy.stock.length<4&&pool.length)economy.stock.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0].id);economy.stockDate=today;saveEconomy();}refreshEconomy();$('storeItems').innerHTML=economy.stock.map(id=>{const item=catalog.find(x=>x.id===id),owned=economy.owned.includes(id),equipped=economy.equipped===id;return '<article class="store-item"><div class="item-art">'+item.icon+'</div><div class="item-info"><b>'+item.name+'</b><small>'+item.desc+'</small><span>✦ '+item.cost+'</span></div><button data-buy="'+id+'" '+(!owned&&economy.coins<item.cost?'disabled':'')+'>'+(equipped?'Equipped':owned?'Equip':'Buy')+'</button></article>';}).join('');$('storeItems').querySelectorAll('[data-buy]').forEach(button=>button.addEventListener('click',()=>{const item=catalog.find(x=>x.id===button.dataset.buy);if(economy.owned.includes(item.id))economy.equipped=economy.equipped===item.id?null:item.id;else if(economy.coins>=item.cost){economy.coins-=item.cost;economy.owned.push(item.id);economy.equipped=item.id;}saveEconomy();renderStore();}));}
+function awardTyping(delta){const before=economy.lifetimeChars,oldWords=Math.floor(before/5);economy.lifetimeChars+=delta;const newWords=Math.floor(economy.lifetimeChars/5);const coins=Math.floor(economy.lifetimeChars/10)-Math.floor(before/10);economy.coins+=coins+(Math.floor(newWords/100)-Math.floor(oldWords/100))*25;if(coins>0||Math.floor(newWords/100)>Math.floor(oldWords/100)){saveEconomy();refreshEconomy();}}
+
 area.addEventListener('input',()=>{
- const now=Date.now();if(!start)start=now;chars=area.value.length;lastInput=now;$('typedChars').textContent=chars;
+ const now=Date.now();if(!start)start=now;const previous=chars;chars=area.value.length;lastInput=now;if(chars>previous)awardTyping(chars-previous);$('typedChars').textContent=chars;
  const elapsed=Math.max((now-start)/60000,1/60),wpm=Math.round((chars/5)/elapsed);
  $('liveWpm').textContent=wpm;$('wpmNumber').textContent=wpm;window.typingBuddyPeak=Math.max(window.typingBuddyPeak,wpm);if(!window.typingBuddySamples.length||now-(window.typingBuddyLastSample||0)>1000){window.typingBuddySamples.push(wpm);window.typingBuddySamples=window.typingBuddySamples.slice(-30);window.typingBuddyLastSample=now;}$('wpm').value=Math.min(160,wpm);$('wpmValue').value=Math.min(160,wpm);react('typing away…');
 });
 setInterval(()=>{if(!lastInput)return;if(Date.now()-lastInput>2500){$('liveWpm').textContent='0';$('wpmNumber').textContent='0';if(!sleeping)react('quietly waiting');}},500);
 $('clearText').addEventListener('click',()=>{area.value='';start=0;chars=0;lastInput=0;$('typedChars').textContent='0';$('liveWpm').textContent='0';$('wpmNumber').textContent='0';});
+
+const storeOverlay=$('storeOverlay');$('openStore').addEventListener('click',()=>{renderStore();storeOverlay.hidden=false;});$('closeStore').addEventListener('click',()=>storeOverlay.hidden=true);storeOverlay.addEventListener('click',e=>{if(e.target===storeOverlay)storeOverlay.hidden=true;});refreshEconomy();
