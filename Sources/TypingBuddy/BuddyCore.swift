@@ -87,7 +87,8 @@ final class BuddyStore: ObservableObject {
     }
     private func startMonitoring() {
         guard monitor == nil else { return }
-        if !CGPreflightListenEventAccess() { _ = CGRequestListenEventAccess() }
+        let permissionGranted = CGPreflightListenEventAccess() || CGRequestListenEventAccess()
+        guard permissionGranted else { monitoringStatus = "Permission requested. Enable Typing Buddy in System Settings, then turn monitoring on again."; return }
         monitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
             DispatchQueue.main.async { self?.recordKey(code: event.keyCode, flags: event.modifierFlags) }
         }
@@ -112,7 +113,7 @@ final class BuddyStore: ObservableObject {
             let gap = now.timeIntervalSince(previous)
             gapSinceLast = gap
             if gap <= 2.5 { stats.activeSeconds += gap; sessionActiveSeconds += gap }
-            else { finishSession() }
+            else if gap > 300 { finishSession() }
         } else {
             sessionStart = now
             stats.sessions += 1
