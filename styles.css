@@ -53,3 +53,5 @@
 .store-panel .stats-header{display:none}
 .store-panel .store-intro{margin-top:0}
 @media(max-width:520px){.menu-actions{gap:5px}.menu-actions button:first-child{padding:0 7px}}
+
+.stats-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.stats-grid article{min-width:0}.stats-grid strong{font-size:22px}.stats-bottom{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:560px){.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stats-bottom{grid-template-columns:repeat(2,minmax(0,1fr))}}
