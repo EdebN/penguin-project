@@ -59,6 +59,9 @@ final class BuddyStore: ObservableObject {
     private var sessionStart: Date?
     private var lastWordBoundary = true
     private var sessionKeys = 0
+    private var sessionCharacters = 0
+    private var sessionActiveSeconds: Double = 0
+    private var sleepTimer: Timer?
     private var idleTimer: Timer?
 
     private init() {
@@ -104,7 +107,7 @@ final class BuddyStore: ObservableObject {
         let now = Date()
         if let previous = lastKeyDate {
             let gap = now.timeIntervalSince(previous)
-            if gap <= 2.5 { stats.activeSeconds += gap }
+            if gap <= 2.5 { stats.activeSeconds += gap; sessionActiveSeconds += gap }
             else { finishSession() }
         } else {
             sessionStart = now
@@ -120,11 +123,13 @@ final class BuddyStore: ObservableObject {
         if let letter {
             stats.letters[letter, default: 0] += 1
             stats.characters += 1
+            sessionCharacters += 1
+            if stats.characters % 10 == 0 { stats.coins += 1 }
             today.words += 0
             lastWordBoundary = false
         } else if code == 49 {
             stats.spaces += 1
-            if !lastWordBoundary { stats.words += 1; today.words += 1; stats.coins += 1; lastWordBoundary = true }
+            if !lastWordBoundary { stats.words += 1; today.words += 1; lastWordBoundary = true }
         } else if code == 51 || code == 117 {
             stats.backspaces += 1
         }
@@ -132,7 +137,7 @@ final class BuddyStore: ObservableObject {
         currentWPM = Int((Double(stats.characters) / 5.0 / activeMinutes).rounded())
         stats.peakWPM = max(stats.peakWPM, currentWPM)
         today.peakWPM = max(today.peakWPM, currentWPM)
-        today.activeSeconds = stats.activeSeconds
+        today.activeSeconds += (lastKeyDate.map { now.timeIntervalSince($0) } ?? 0) <= 2.5 ? (lastKeyDate.map { now.timeIntervalSince($0) } ?? 0) : 0
         stats.daily[day] = today
         mood = "focused"
         checkAchievements()
@@ -141,7 +146,11 @@ final class BuddyStore: ObservableObject {
         idleTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: false) { [weak self] _ in
             guard let self else { return }
             self.currentWPM = 0
-            self.mood = self.settings.profile == "Sleep" ? "sleeping" : "sleepy"
+        }
+        sleepTimer?.invalidate()
+        sleepTimer = Timer.scheduledTimer(withTimeInterval: TimeInterval(settings.sleepAfterSeconds), repeats: false) { [weak self] _ in
+            guard let self else { return }
+            self.mood = self.settings.profile == "Sleep" ? "sleeping" : "sleeping"
         }
     }
     private func finishSession() {
@@ -150,6 +159,8 @@ final class BuddyStore: ObservableObject {
         }
         sessionStart = Date()
         sessionKeys = 0
+        sessionCharacters = 0
+        sessionActiveSeconds = 0
     }
     private func checkAchievements() {
         let checks: [(String,Bool,Int)] = [
