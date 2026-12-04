@@ -3,6 +3,7 @@ import Combine
 import SwiftUI
 import ServiceManagement
 import UniformTypeIdentifiers
+// Native companion UI and desktop integration.
 
 @main
 struct TypingBuddyMain {
