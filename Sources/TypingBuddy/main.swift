@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 import ServiceManagement
 import UniformTypeIdentifiers
@@ -18,6 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var statsPanel: NSPanel?
     private var statusItem: NSStatusItem!
     private let store = BuddyStore.shared
+    private var settingsCancellable: AnyCancellable?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let image = NSImage(data: Data(base64Encoded: PenguinArtwork.base64)!)!
@@ -34,6 +36,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         panel.orderFrontRegardless()
         companionPanel = panel
         buildMenuBar()
+        settingsCancellable = store.$settings.sink { [weak self] settings in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                if settings.profile == "Hidden" { self.companionPanel.orderOut(nil) }
+                else { self.companionPanel.orderFrontRegardless() }
+                if settings.profile == "Sleep" { self.store.mood = "sleeping" }
+                else if settings.profile == "Normal" && self.store.mood == "sleeping" { self.store.mood = "content" }
+            }
+        }
     }
     private func buildMenuBar() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
