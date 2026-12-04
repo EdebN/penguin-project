@@ -34,7 +34,7 @@
 @media(max-width:520px){.stats-window{padding:17px}.stats-bottom{grid-template-columns:1fr 1fr}.stats-grid strong{font-size:21px}}
 
 .wallet{display:flex;align-items:center;gap:7px;color:var(--accent);font:11px 'DM Mono';margin-left:auto;padding-left:18px}.wallet button{margin-left:8px;background:#292f38;border:1px solid #4a5260;color:#f2eadb;border-radius:7px;padding:7px 12px;cursor:pointer}
-.sleep-zs{position:absolute;z-index:5;left:calc(50% + 34px);top:3px;color:#e5d3a8;font:bold 18px 'DM Mono';opacity:0;pointer-events:none}.sleep-zs span{font-size:22px}.sleep-zs i{font-size:26px;font-style:normal}
+.sleep-zs{position:absolute;z-index:5;left:calc(50% + 34px);top:58px;color:#e5d3a8;font:bold 18px 'DM Mono';opacity:0;pointer-events:none}.sleep-zs span{font-size:22px}.sleep-zs i{font-size:26px;font-style:normal}
 .buddy.sleeping .sleep-zs{animation:zzz-rise 2.4s ease-in-out infinite}@keyframes zzz-rise{0%{opacity:0;transform:translate(0,25px) scale(.7)}18%{opacity:1}100%{opacity:0;transform:translate(30px,-55px) scale(1.2)}}
 .mood-line{display:flex;align-items:center;gap:7px;min-height:16px}.mood-dot{width:7px;height:7px;border-radius:50%;background:#9bb89b}.mood-dot[data-mood="happy"]{background:#e2c17c}.mood-dot[data-mood="focused"]{background:#91b7cf}.mood-dot[data-mood="sleepy"],.mood-dot[data-mood="sleeping"]{background:#9b91c5}
 .cosmetic{position:absolute;z-index:4;top:-8px;left:50%;transform:translateX(-50%);font-size:30px;line-height:1;pointer-events:none;text-shadow:0 2px 10px #0008}
