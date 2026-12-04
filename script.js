@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
 const buddy=$('buddy'), frame=$('penguinFrame'), stage=$('stage');
 const base=$('penguinBase'), waveImage=$('waveAnimation');
-let sleeping=false, moodTimer=0,lastInput=0,waveTimer=0;
+let sleeping=false, moodTimer=0,lastInput=0,waveTimer=0;\nlet idleSince=Date.now(), idleStage=0, manuallySleeping=false;
 const moodLabels={content:'content',happy:'feeling chirpy',focused:'in the zone',sleepy:'getting sleepy',sleeping:'fast asleep'};
 function setMood(m){$('mood').textContent=moodLabels[m]||m;$('moodDot').dataset.mood=m;}
 let gaze={x:0,y:0}, blinkStarted=0, blinkUntil=0;
@@ -57,7 +57,7 @@ $('scale').addEventListener('input',e=>{$('scaleValue').value=e.target.value+'%'
 $('wpm').addEventListener('input',e=>{const n=e.target.value;$('wpmValue').value=n;$('wpmNumber').textContent=n;});
 $('showWpm').addEventListener('change',e=>$('wpmCard').hidden=!e.target.checked);
 function react(label){const m=label==='typing away…'?'focused':label==='hello there'||label==='having a good day'?'happy':label==='quietly waiting'?'sleepy':'content';setMood(m);clearTimeout(moodTimer);moodTimer=setTimeout(()=>{if(!sleeping)setMood(lastInput&&Date.now()-lastInput<2500?'focused':'content');},2200);}
-function wave(){sleeping=false;buddy.classList.remove('sleeping');clearTimeout(waveTimer);frame.classList.add('is-waving');react('hello there');waveTimer=setTimeout(()=>frame.classList.remove('is-waving'),2600);}
+function wakeBuddy(){sleeping=false;manuallySleeping=false;idleSince=Date.now();idleStage=0;buddy.classList.remove('sleeping');}\nfunction wave(){wakeBuddy();clearTimeout(waveTimer);frame.classList.add('is-waving');react('hello there');waveTimer=setTimeout(()=>frame.classList.remove('is-waving'),2600);}
 document.querySelectorAll('[data-action]').forEach(btn=>btn.addEventListener('click',()=>{
  const a=btn.dataset.action;
  if(a==='wave')wave();
@@ -106,11 +106,11 @@ function renderStore(){const today=new Date().toISOString().slice(0,10);if(econo
 function awardTyping(delta){const before=economy.lifetimeChars,oldWords=Math.floor(before/5);economy.lifetimeChars+=delta;const newWords=Math.floor(economy.lifetimeChars/5);const coins=Math.floor(economy.lifetimeChars/10)-Math.floor(before/10);economy.coins+=coins+(Math.floor(newWords/100)-Math.floor(oldWords/100))*25;if(coins>0||Math.floor(newWords/100)>Math.floor(oldWords/100)){saveEconomy();refreshEconomy();}}
 
 area.addEventListener('input',()=>{
- const now=Date.now();if(!start)start=now;if(sleeping){sleeping=false;buddy.classList.remove('sleeping');setMood('focused');}const previous=chars;chars=area.value.length;lastInput=now;if(chars>previous)awardTyping(chars-previous);$('typedChars').textContent=chars;
+ const now=Date.now();if(!start)start=now;if(sleeping)wakeBuddy();idleSince=now;idleStage=0;setMood('focused');const previous=chars;chars=area.value.length;lastInput=now;if(chars>previous)awardTyping(chars-previous);$('typedChars').textContent=chars;
  const elapsed=Math.max((now-start)/60000,1/60),wpm=Math.round((chars/5)/elapsed);
  $('liveWpm').textContent=wpm;$('wpmNumber').textContent=wpm;window.typingBuddyPeak=Math.max(window.typingBuddyPeak,wpm);if(!window.typingBuddySamples.length||now-(window.typingBuddyLastSample||0)>1000){window.typingBuddySamples.push(wpm);window.typingBuddySamples=window.typingBuddySamples.slice(-30);window.typingBuddyLastSample=now;}$('wpm').value=Math.min(160,wpm);$('wpmValue').value=Math.min(160,wpm);react('typing away…');
 });
-setInterval(()=>{if(!lastInput)return;if(Date.now()-lastInput>2500){$('liveWpm').textContent='0';$('wpmNumber').textContent='0';if(!sleeping)react('quietly waiting');}},500);
-$('clearText').addEventListener('click',()=>{area.value='';start=0;chars=0;lastInput=0;$('typedChars').textContent='0';$('liveWpm').textContent='0';$('wpmNumber').textContent='0';});
+setInterval(()=>{const idleFor=Date.now()-idleSince;if(idleFor>2500){$('liveWpm').textContent='0';$('wpmNumber').textContent='0';}if(manuallySleeping)return;if(idleFor>=60000&&idleStage<2){sleeping=true;idleStage=2;buddy.classList.add('sleeping');frame.classList.remove('is-waving');setMood('sleeping');}else if(idleFor>=30000&&idleStage<1){idleStage=1;if(!sleeping)setMood('sleepy');}},1000);
+$('clearText').addEventListener('click',()=>{area.value='';start=0;chars=0;lastInput=0;idleSince=Date.now();idleStage=0;$('typedChars').textContent='0';$('liveWpm').textContent='0';$('wpmNumber').textContent='0';});
 
-const storeOverlay=$('storeOverlay');$('openStore').addEventListener('click',()=>{renderStore();storeOverlay.hidden=false;});$('closeStore').addEventListener('click',()=>storeOverlay.hidden=true);storeOverlay.addEventListener('click',e=>{if(e.target===storeOverlay)storeOverlay.hidden=true;});refreshEconomy();
+const storeOverlay=$('storeOverlay');$('openStore').addEventListener('click',()=>{renderStore();storeOverlay.hidden=!storeOverlay.hidden;});refreshEconomy();
