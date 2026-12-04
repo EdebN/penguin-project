@@ -22,8 +22,10 @@ function render(now){
   const breath=idle?Math.sin(now/620)*.55:0;
   const bob=idle?Math.round(Math.sin(now/1050)*.65):0;
   ctx.clearRect(0,0,W,H);
+  // Draw the complete original PNG first. The HTML image remains underneath as a fallback.
   ctx.save();
   ctx.translate(0,Math.round(breath)+bob);
+  ctx.drawImage(source,0,0,W,H);
   ctx.restore();
 
   // Eye movement is rendered as crisp, one-pixel gaze steps.
