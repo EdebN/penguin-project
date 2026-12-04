@@ -11,7 +11,7 @@ let pixels=null;
 
 // Hand-authored coordinates in the original 51×51 sprite.
 // The pupil positions are offsets from the eye's fixed centre.
-const EYE={x:26,y:10};
+const EYE={x:23,y:9};
 const GAZE={
   c:[0,0], l:[-1,0], r:[1,0], u:[0,-1], d:[0,1],
   ul:[-1,-1], ur:[1,-1], dl:[-1,1], dr:[1,1]
