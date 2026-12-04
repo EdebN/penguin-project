@@ -6,28 +6,29 @@ const source=new Image();
 source.src='./assets/penguin.png';
 const W=51,H=51;
 let artReady=false, sleeping=false;
-const eye={x:26,y:6};
-let eyePatch='#e5d8c0';
+const eye={x:25,y:4};
+let eyePatch='#d8c9b1';
 let cursorEnabled=true, gaze={x:0,y:0};
 let blinkUntil=0,nextBlink=performance.now()+2200;
 let waveStart=0,waveUntil=0,moodTimer=0,lastInput=0;
 const waveFrames=[-.10,-.25,-.42,-.25,-.08,.12,-.08,-.25];
-source.onload=()=>{artReady=true;const probe=document.createElement('canvas');probe.width=W;probe.height=H;const pctx=probe.getContext('2d');pctx.drawImage(source,0,0);const p=pctx.getImageData(0,0,W,H).data;const i=((eye.y+2)*W+(eye.x-2))*4;eyePatch=`rgb(${p[i]},${p[i+1]},${p[i+2]})`;frame.classList.add('has-art');};
+source.onload=()=>{artReady=true;const probe=document.createElement('canvas');probe.width=W;probe.height=H;const pctx=probe.getContext('2d');pctx.drawImage(source,0,0);const p=pctx.getImageData(0,0,W,H).data;const i=((eye.y+2)*W+(eye.x-1))*4;eyePatch=`rgb(${p[i]},${p[i+1]},${p[i+2]})`;frame.classList.add('has-art');};
 source.onerror=()=>{$('mood').textContent='penguin image could not load';};
 function pixelRect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),w,h);}
 function drawEye(now){
-  // The eye sits at the original sprite's eye, not the beak.
   const blink=now<blinkUntil||sleeping;
+  // Clear only the eye socket using a sampled face pixel, leaving the beak untouched.
   ctx.fillStyle=eyePatch;
-  ctx.fillRect(eye.x-2,eye.y-1,5,3);
+  ctx.fillRect(eye.x-1,eye.y-1,4,3);
   if(blink){
-    ctx.fillStyle='#302b27';
-    ctx.fillRect(eye.x-1,eye.y,3,1);
+    // A short, warm dark eyelid, one pixel high. No oversized black bar.
+    ctx.fillStyle='#51483e';
+    ctx.fillRect(eye.x,eye.y,2,1);
     return;
   }
-  // One-pixel gaze steps, constrained to the eye's original socket.
+  // Two-pixel pupil moves inside the eye socket in crisp one-pixel steps.
   ctx.fillStyle='#292725';
-  ctx.fillRect(eye.x+gaze.x-1,eye.y+gaze.y,2,2);
+  ctx.fillRect(eye.x+gaze.x,eye.y+gaze.y,2,1);
 }
 function drawWave(now){
   if(now>=waveUntil)return;
@@ -76,7 +77,7 @@ stage.addEventListener('pointermove',e=>{
   const cx=r.left+r.width/2, cy=r.top+r.height/2;
   const dx=(e.clientX-cx)/Math.max(1,r.width/2);
   const dy=(e.clientY-cy)/Math.max(1,r.height/2);
-  gaze={x:Math.abs(dx)<.12?0:dx<0?-1:1,y:Math.abs(dy)<.12?0:dy<0?-1:1};
+  gaze={x:Math.abs(dx)<.10?0:dx<0?-1:1,y:Math.abs(dy)<.10?0:dy<0?-1:1};
 });
 stage.addEventListener('pointerleave',()=>{gaze={x:0,y:0};});
 const area=$('typingArea');let start=0,chars=0;
