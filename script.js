@@ -73,7 +73,7 @@ stage.addEventListener('pointermove',e=>{
   const dx=(e.clientX-cx)/Math.max(1,r.width/2),dy=(e.clientY-cy)/Math.max(1,r.height/2);
   gaze={x:Math.abs(dx)<.10?0:dx<0?-1:1,y:Math.abs(dy)<.10?0:dy<0?-1:1};
 });
-stage.addEventListener('pointerleave',()=>{gaze={x:0,y:0};});
+// Keep the last eye pose when the pointer leaves the stage; do not fall back to the lower-resolution base sprite.
 const area=$('typingArea');let start=0,chars=0;
 area.addEventListener('input',()=>{
  const now=Date.now();if(!start)start=now;chars=area.value.length;lastInput=now;$('typedChars').textContent=chars;
