@@ -48,6 +48,20 @@
         </div>
       </section>
     </section>
+    <section class="stats-overlay" id="statsOverlay" hidden aria-modal="true" role="dialog" aria-labelledby="statsTitle">
+      <div class="stats-window">
+        <header class="stats-header"><div><span class="eyebrow">TYPING BUDDY</span><h2 id="statsTitle">Your typing stats</h2></div><button id="closeStats" aria-label="Close statistics">×</button></header>
+        <div class="stats-grid">
+          <article><small>CURRENT SPEED</small><strong id="dashCurrent">0 <i>WPM</i></strong></article>
+          <article><small>SESSION AVERAGE</small><strong id="dashAverage">0 <i>WPM</i></strong></article>
+          <article><small>PEAK SPEED</small><strong id="dashPeak">0 <i>WPM</i></strong></article>
+          <article><small>WORDS TYPED</small><strong id="dashWords">0</strong></article>
+        </div>
+        <section class="stats-chart"><div><b>Typing speed</b><small>Live session · WPM</small></div><svg id="statsGraph" viewBox="0 0 520 150" preserveAspectRatio="none" role="img" aria-label="Typing speed graph"><path d="M0 125H520M0 80H520M0 35H520" stroke="currentColor" opacity=".15" stroke-dasharray="4 5" fill="none"/><polyline id="statsLine" points="0,125 520,125" fill="none" stroke="#d9c49a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="chart-labels"><span>Session start</span><span>Now</span></div></section>
+        <div class="stats-bottom"><div><small>SESSION DURATION</small><b id="dashDuration">00:00</b></div><div><small>CHARACTERS</small><b id="dashChars">0</b></div><div><small>ACTIVE STREAK</small><b id="dashStreak">0m</b></div></div>
+        <p class="stats-note">Preview statistics use only text entered in the typing test below. The native app will use optional local keyboard activity monitoring.</p>
+      </div>
+    </section>
     <footer><span>Typing Buddy · early design prototype</span><span>Local preview only · no keystrokes are saved</span></footer>
   </main>
   <script src="script.js"></script>
