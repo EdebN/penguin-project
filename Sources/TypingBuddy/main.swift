@@ -222,9 +222,9 @@ struct ActivityGraph: View {
         GeometryReader { proxy in
             let maxValue = max(days.max() ?? 0, 1)
             HStack(alignment: .bottom, spacing: 5) {
-                ForEach(Array(days.enumerated()), id: \.offset) { _, value in
+                ForEach(days.indices, id: \.self) { index in
                     RoundedRectangle(cornerRadius: 3).fill(Color(red: 0.78, green: 0.68, blue: 0.48))
-                        .frame(maxWidth: .infinity).frame(height: max(4, proxy.size.height * value / maxValue))
+                        .frame(maxWidth: .infinity).frame(height: max(4, proxy.size.height * days[index] / maxValue))
                 }
             }.frame(height: proxy.size.height, alignment: .bottom)
         }
