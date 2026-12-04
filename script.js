@@ -1,8 +1,8 @@
 const $=id=>document.getElementById(id);
 const buddy=$('buddy'), penguin=$('penguin'), frame=$('penguinFrame');
-penguin.addEventListener('load',()=>{frame.classList.add('has-art');$('missingArt').hidden=true;});
-penguin.addEventListener('error',()=>{frame.classList.remove('has-art');$('missingArt').hidden=false;});
-$('scale').addEventListener('input',e=>{$('scaleValue').value=e.target.value+'%';frame.style.setProperty('--unused','');buddy.style.setProperty('--buddy-scale',e.target.value/100);});
+penguin.addEventListener('load',()=>frame.classList.add('has-art'));
+penguin.addEventListener('error',()=>frame.classList.remove('has-art'));
+$('scale').addEventListener('input',e=>{$('scaleValue').value=e.target.value+'%';buddy.style.setProperty('--buddy-scale',e.target.value/100);});
 $('wpm').addEventListener('input',e=>{const n=e.target.value;$('wpmValue').value=n;$('wpmNumber').textContent=n;});
 $('showWpm').addEventListener('change',e=>$('wpmCard').hidden=!e.target.checked);
 $('idle').addEventListener('change',e=>buddy.classList.toggle('idle',e.target.checked));
