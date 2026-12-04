@@ -8,7 +8,7 @@ let artReady=false, idleEnabled=true, cursorEnabled=false, sleeping=false;
 let gaze={x:0,y:0}, targetGaze={x:0,y:0}, blinkUntil=0, nextBlink=performance.now()+2400;
 let waveStart=0, waveUntil=0, moodTimer=0, lastTyping=0;
 const W=51,H=51;
-source.onload=()=>{artReady=true;render(performance.now());};
+source.onload=()=>{artReady=true;};
 source.onerror=()=>{$('mood').textContent='penguin image could not load';};
 function pixelRect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),w,h);}
 function render(now){
@@ -24,7 +24,6 @@ function render(now){
   ctx.clearRect(0,0,W,H);
   ctx.save();
   ctx.translate(0,Math.round(breath)+bob);
-  ctx.drawImage(source,0,0,W,H);
   ctx.restore();
 
   // Eye movement is rendered as crisp, one-pixel gaze steps.
