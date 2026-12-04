@@ -11,7 +11,7 @@
   <main class="studio">
     <header class="topbar">
       <div class="brand"><span class="brand-mark">●</span><div><strong>Typing Buddy</strong><small>CHARACTER PREVIEW</small></div></div>
-      <div class="status"><span class="status-dot"></span> DESIGN MODE</div>
+      <div class="status"><span class="status-dot"></span> DESIGN MODE</div><div class="wallet">✦ <b id="coinBalance">0</b> coins <button id="openStore">Store</button></div>
     </header>
 
     <section class="workspace">
@@ -37,7 +37,7 @@
             <div class="penguin-frame" id="penguinFrame">
               <img id="penguinBase" src="./assets/penguin.png?v=6a368aa" loading="eager" decoding="sync" alt="Your original pixel-art penguin"><canvas id="penguin" width="51" height="51" aria-hidden="true"></canvas><img id="waveAnimation" src="./assets/The-fuzzy-penguin-chick-with-a-light-tan-body-and-dark-head-%20(1).webp" alt="" aria-hidden="true">
             </div>
-            <div class="mood" id="mood">quietly keeping you company</div>
+            <div class="sleep-zs" id="sleepZs">z<span>z</span><i>z</i></div><div class="cosmetic" id="cosmetic"></div><div class="mood-line"><span class="mood-dot" id="moodDot"></span><div class="mood" id="mood">content</div></div>
           </div>
           <div class="stage-note">Drag the penguin to reposition it · Click to view typing stats</div>
         </div>
@@ -48,7 +48,7 @@
         </div>
       </section>
     </section>
-    <section class="stats-overlay" id="statsOverlay" hidden aria-modal="true" role="dialog" aria-labelledby="statsTitle">
+    <section class="store-overlay" id="storeOverlay" hidden><div class="store-window"><header class="stats-header"><div><span class="eyebrow">BUDDY BAZAAR</span><h2>A little something</h2><p class="store-balance">Your balance: ✦ <b id="storeCoins">0</b></p></div><button id="closeStore">×</button></header><p class="store-intro">A rotating shelf of unnecessary penguin accessories. They cost typing.</p><div class="store-items" id="storeItems"></div><p class="stats-note">Earn 1 coin per 10 characters typed, plus 25 bonus coins every 100 lifetime words. Progress is saved in this browser.</p></div></section><section class="stats-overlay" id="statsOverlay" hidden aria-modal="true" role="dialog" aria-labelledby="statsTitle">
       <div class="stats-window">
         <header class="stats-header"><div><span class="eyebrow">TYPING BUDDY</span><h2 id="statsTitle">Your typing stats</h2></div><button id="closeStats" aria-label="Close statistics">×</button></header>
         <div class="stats-grid">
@@ -58,12 +58,12 @@
           <article><small>WORDS TYPED</small><strong id="dashWords">0</strong></article>
         </div>
         <section class="stats-chart"><div><b>Typing speed</b><small>Live session · WPM</small></div><svg id="statsGraph" viewBox="0 0 520 150" preserveAspectRatio="none" role="img" aria-label="Typing speed graph"><path d="M0 125H520M0 80H520M0 35H520" stroke="currentColor" opacity=".15" stroke-dasharray="4 5" fill="none"/><polyline id="statsLine" points="0,125 520,125" fill="none" stroke="#d9c49a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="chart-labels"><span>Session start</span><span>Now</span></div></section>
-        <div class="stats-bottom"><div><small>SESSION DURATION</small><b id="dashDuration">00:00</b></div><div><small>CHARACTERS</small><b id="dashChars">0</b></div><div><small>ACTIVE STREAK</small><b id="dashStreak">0m</b></div></div>
+        <div class="goal-strip"><div><span class="eyebrow">NEXT MILESTONE</span><b id="goalProgress">0 / 100 words</b></div><div class="goal-track"><span id="goalFill"></span></div><small>25 bonus coins every 100 lifetime words.</small></div><div class="stats-bottom"><div><small>SESSION DURATION</small><b id="dashDuration">00:00</b></div><div><small>CHARACTERS</small><b id="dashChars">0</b></div><div><small>ACTIVE STREAK</small><b id="dashStreak">0m</b></div></div>
         <p class="stats-note">Preview statistics use only text entered in the typing test below. The native app will use optional local keyboard activity monitoring.</p>
       </div>
     </section>
     <footer><span>Typing Buddy · early design prototype</span><span>Local preview only · no keystrokes are saved</span></footer>
   </main>
-  <script src="script.js?v=stats-click-fix-2"></script>
+  <script src="script.js?v=buddy-economy-1"></script>
 </body>
 </html>
