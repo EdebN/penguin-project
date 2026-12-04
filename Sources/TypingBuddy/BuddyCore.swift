@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import CoreGraphics
 import Foundation
 
 struct BuddyStats: Codable {
@@ -86,6 +87,7 @@ final class BuddyStore: ObservableObject {
     }
     private func startMonitoring() {
         guard monitor == nil else { return }
+        if !CGPreflightListenEventAccess() { _ = CGRequestListenEventAccess() }
         monitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
             DispatchQueue.main.async { self?.recordKey(code: event.keyCode, flags: event.modifierFlags) }
         }
@@ -194,6 +196,13 @@ final class BuddyStore: ObservableObject {
         let install = stats.installDate
         stats = BuddyStats(); stats.installDate = install
         saveStats()
+    }
+    func importData(from url: URL) throws {
+        let data = try Data(contentsOf: url)
+        let object = try JSONSerialization.jsonObject(with: data) as? [String:String] ?? [:]
+        if let raw = object["statistics"], let bytes = raw.data(using: .utf8) { stats = try JSONDecoder().decode(BuddyStats.self, from: bytes) }
+        if let raw = object["settings"], let bytes = raw.data(using: .utf8) { settings = try JSONDecoder().decode(BuddySettings.self, from: bytes) }
+        saveStats(); saveSettings()
     }
     func exportData() -> URL? {
         let url = directory.appendingPathComponent("TypingBuddy-backup-\(Self.dayKey(Date())).json")
