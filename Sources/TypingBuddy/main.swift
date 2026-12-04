@@ -149,10 +149,16 @@ struct StatisticsDashboard: View {
                 }
                 VStack(alignment: .leading, spacing: 12) {
                     HStack { Text("Typing activity").font(.system(size: 15, weight: .semibold)); Spacer(); Text("LAST 14 DAYS").font(.system(size: 9, design: .monospaced)).foregroundStyle(.secondary) }
-                    ActivityGraph(days: Array(store.stats.daily.values).sorted { $0.activeSeconds < $1.activeSeconds }.suffix(14).map { $0.activeSeconds })
+                    ActivityGraph(days: store.stats.daily.keys.sorted().suffix(14).compactMap { store.stats.daily[$0]?.activeSeconds })
                         .frame(height: 120)
                     HStack { Text("Most-used letters"); Spacer(); Text(store.topLetters.isEmpty ? "No data yet" : store.topLetters).foregroundStyle(.secondary) }.font(.system(size: 11))
                 }.padding(15).background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 13))
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Milestones").font(.system(size: 14, weight: .semibold))
+                    ForEach([("first-steps","First steps · first key"),("hundred-words","Centurion · 100 words"),("thousand-words","Wordsmith · 1,000 words"),("ten-thousand-keys","Ten thousand keystrokes"),("speedster","Speedster · 60 WPM"),("collector","Little collector · 5 accessories")], id: \\.0) { id, title in
+                        HStack { Image(systemName: store.stats.unlocked.contains(id) ? "checkmark.seal.fill" : "circle").foregroundStyle(store.stats.unlocked.contains(id) ? .yellow : .secondary); Text(title).font(.system(size: 11)); Spacer() }
+                    }
+                }.padding(14).background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12))
                 HStack(spacing: 10) {
                     MetricCard(title: "DAILY WORD GOAL", value: "\(store.stats.daily[Self.today]?.words ?? 0) / \(store.settings.dailyWordGoal)", detail: "Today's progress")
                     MetricCard(title: "COINS", value: "✦ \(store.stats.coins)", detail: "Earned by typing")
@@ -169,7 +175,7 @@ struct StatisticsDashboard: View {
                     Image(systemName: "lock.shield").foregroundStyle(.secondary)
                     Text("Only aggregate key counts and timing are stored. Typed text, passwords and key sequences are never saved.").font(.system(size: 10)).foregroundStyle(.secondary)
                 }
-                if store.settings.monitoringEnabled && store.monitoringStatus.contains("permission") {
+                if store.settings.monitoringEnabled && !store.monitoringStatus.contains("on") {
                     Button("Open Input Monitoring settings") {
                         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent")!)
                     }.buttonStyle(.link)
@@ -234,9 +240,17 @@ struct PreferencesView: View {
                 Stepper("Daily word goal: \(store.settings.dailyWordGoal)", value: $store.settings.dailyWordGoal, in: 50...5000, step: 50)
                 Toggle("Quiet mode", isOn: $store.settings.quietMode)
                 Toggle("Sound effects", isOn: $store.settings.soundEnabled)
+                Toggle("Launch at login", isOn: Binding(get: { store.settings.launchAtLogin }, set: { enabled in
+                    store.settings.launchAtLogin = enabled
+                    do { if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() } } catch { store.settings.launchAtLogin = false }
+                }))
             }
             Section("Data") {
                 Button("Export local backup") { if let url = store.exportData() { NSWorkspace.shared.activateFileViewerSelecting([url]) } }
+                Button("Import backup") {
+                    let picker = NSOpenPanel(); picker.allowedContentTypes = [.json]; picker.allowsMultipleSelection = false
+                    if picker.runModal() == .OK, let url = picker.url { try? store.importData(from: url) }
+                }
                 Text("Statistics and preferences are stored in ~/Library/Application Support/TypingBuddy.").font(.caption).foregroundStyle(.secondary)
             }
         }.padding(20).frame(width: 500, height: 610)
