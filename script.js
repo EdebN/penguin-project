@@ -1,77 +1,53 @@
 const $=id=>document.getElementById(id);
-const buddy=$('buddy'), penguin=$('penguin'), frame=$('penguinFrame'), stage=$('stage');
-const ctx=penguin.getContext('2d',{alpha:true});
-const source=new Image();
-source.src='./assets/penguin.png';
-const W=51,H=51;
-let artReady=false,sleeping=false;
-let gaze={x:0,y:0},blinkUntil=0,nextBlink=performance.now()+2400;
-let moodTimer=0,lastInput=0,waveTimer=0;
-let pixels=null;
-
-// Hand-authored coordinates in the original 51×51 sprite.
-// The pupil positions are offsets from the eye's fixed centre.
-const EYE={x:23,y:9};
-const GAZE={
-  c:[0,0], l:[-1,0], r:[1,0], u:[0,-1], d:[0,1],
-  ul:[-1,-1], ur:[1,-1], dl:[-1,1], dr:[1,1]
+const buddy=$('buddy'), frame=$('penguinFrame'), stage=$('stage');
+const base=$('penguinBase'), waveImage=$('waveAnimation');
+let sleeping=false, moodTimer=0,lastInput=0,waveTimer=0;
+let gaze={x:0,y:0}, blinkStarted=0, blinkUntil=0;
+let nextBlink=performance.now()+2400;
+const EYE_ASSETS='./assets/penguin%20eye/';
+const gazeFrames={
+  'tl':EYE_ASSETS+'eye%20top%20left.png',
+  'tr':EYE_ASSETS+'eye%20top%20right.png',
+  'bl':EYE_ASSETS+'eye%20bottom%20left.png',
+  'br':EYE_ASSETS+'eye%20bottom%20right.png'
 };
-// Each blink pose is a small pixel mask. Empty pixels are transparent.
-const BLINK_FRAMES=[
-  {at:0, pixels:[[0,0,'#17191a'],[1,0,'#17191a'],[0,1,'#17191a'],[1,1,'#17191a']]},
-  {at:55,pixels:[[0,1,'#51483e'],[1,1,'#51483e']]},
-  {at:105,pixels:[[0,1,'#51483e'],[1,1,'#51483e']]},
-  {at:155,pixels:[[0,0,'#17191a'],[1,0,'#17191a'],[0,1,'#17191a'],[1,1,'#17191a']]}
+const blinkFrames=[
+  EYE_ASSETS+'blink1.png',
+  EYE_ASSETS+'blink2.png',
+  EYE_ASSETS+'blink3.png',
+  EYE_ASSETS+'blink4.png',
+  EYE_ASSETS+'blink5.png'
 ];
-// Four deliberately drawn wing silhouettes, in local pixel coordinates.
-// These are filled from sampled colours in the original art, not rotated crops.
-const WING_FRAMES=[
-  [[0,0],[1,0],[2,1],[3,2],[3,4],[2,6],[1,7],[0,6],[-1,4],[-1,2]],
-  [[0,-2],[1,-2],[2,-1],[3,1],[3,3],[2,5],[1,6],[0,5],[-1,3],[-1,1]],
-  [[0,-4],[1,-4],[2,-3],[3,-1],[3,1],[2,3],[1,4],[0,3],[-1,1],[-1,-1]],
-  [[0,-2],[1,-2],[2,-1],[3,1],[3,3],[2,5],[1,6],[0,5],[-1,3],[-1,1]]
-];
-let blinkStarted=0;
-function sample(x,y){const i=(y*W+x)*4;return [pixels[i],pixels[i+1],pixels[i+2],pixels[i+3]];}
-function rgb(c){return 'rgb('+c[0]+','+c[1]+','+c[2]+')';}
-function pixel(x,y,color){ctx.fillStyle=color;ctx.fillRect(x,y,1,1);}
-function buildPalette(){
-  // Fixed sample points are part of the authored sprite map.
-  wingBody=rgb(sample(34,29));
-  wingFill=rgb(sample(40,29));
-  wingShade=rgb(sample(42,32));
+const original='./assets/penguin.png';
+let currentFrame='';
+function preload(src){const img=new Image();img.src=src;}
+[...Object.values(gazeFrames),...blinkFrames,waveImage.src].forEach(preload);
+function gazeAsset(){
+  const x=gaze.x,y=gaze.y;
+  if(x===0&&y===0)return original;
+  const horizontal=x===0?-1:x;
+  const vertical=y===0?-1:y;
+  return gazeFrames[vertical<0?(horizontal<0?'tl':'tr'):(horizontal<0?'bl':'br')];
 }
-source.onload=()=>{
-  const c=document.createElement('canvas');c.width=W;c.height=H;
-  const q=c.getContext('2d',{willReadFrequently:true});q.drawImage(source,0,0);
-  pixels=q.getImageData(0,0,W,H).data;
-  artReady=true;buildPalette();frame.classList.add('has-art');
-};
-source.onerror=()=>{$('mood').textContent='penguin image could not load';};
-
-function drawEye(now){
-  const blinking=now<blinkUntil||sleeping;
-  // Clear only the eye's 3×3 footprint using a face-colour pixel sampled beside it.
-  const face=rgb(sample(EYE.x-2,EYE.y+2));
-  for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++)pixel(EYE.x+x,EYE.y+y,face);
-  if(blinking){
-    const t=now-blinkStarted;
-    const pose=BLINK_FRAMES.reduce((a,b)=>t>=b.at?b:a,BLINK_FRAMES[0]);
-    for(const [x,y,color] of pose.pixels)pixel(EYE.x+x,EYE.y+y,color);
-    return;
-  }
-  const dx=Math.max(-1,Math.min(1,gaze.x)),dy=Math.max(-1,Math.min(1,gaze.y));
-  pixel(EYE.x+dx,EYE.y+dy,'#17191a');
-  pixel(EYE.x+dx+1,EYE.y+dy,'#17191a');
+function showFrame(src){
+  if(currentFrame===src)return;
+  currentFrame=src;
+  base.src=src;
 }
 function render(now){
   requestAnimationFrame(render);
-  if(!artReady)return;
-  if(now>nextBlink&&now>blinkUntil){blinkStarted=now;blinkUntil=now+205;nextBlink=now+2600+Math.random()*2500;}
-  ctx.clearRect(0,0,W,H);
-  ctx.imageSmoothingEnabled=false;
-  ctx.drawImage(source,0,0,W,H);
-  drawEye(now);
+  if(now>nextBlink&&now>blinkUntil&&!sleeping){
+    blinkStarted=now;blinkUntil=now+350;
+    nextBlink=now+2600+Math.random()*2500;
+  }
+  if(sleeping){
+    showFrame(blinkFrames[2]);
+  }else if(now<blinkUntil){
+    const index=Math.min(blinkFrames.length-1,Math.floor((now-blinkStarted)/70));
+    showFrame(blinkFrames[index]);
+  }else{
+    showFrame(gazeAsset());
+  }
 }
 requestAnimationFrame(render);
 
