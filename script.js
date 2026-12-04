@@ -6,8 +6,9 @@ const source=new Image();
 source.src='./assets/penguin.png';
 const W=51,H=51;
 let artReady=false, sleeping=false;
-const eye={x:23,y:9};
-let eyePatch='#b9b0a0';
+const eye={x:26,y:6};
+let eyePatch='#e5d8c0';
+let cursorEnabled=true, gaze={x:0,y:0};
 let blinkUntil=0,nextBlink=performance.now()+2200;
 let waveStart=0,waveUntil=0,moodTimer=0,lastInput=0;
 const waveFrames=[-.10,-.25,-.42,-.25,-.08,.12,-.08,-.25];
@@ -15,12 +16,18 @@ source.onload=()=>{artReady=true;const probe=document.createElement('canvas');pr
 source.onerror=()=>{$('mood').textContent='penguin image could not load';};
 function pixelRect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),w,h);}
 function drawEye(now){
-  if(now>=blinkUntil&&!sleeping)return;
-  // Eye position is fixed to the original sprite. Only cover the eye during the blink.
+  // The eye sits at the original sprite's eye, not the beak.
+  const blink=now<blinkUntil||sleeping;
   ctx.fillStyle=eyePatch;
-  ctx.fillRect(eye.x-2,eye.y-2,5,5);
-  ctx.fillStyle='#292622';
-  ctx.fillRect(eye.x-1,eye.y,3,1);
+  ctx.fillRect(eye.x-2,eye.y-1,5,3);
+  if(blink){
+    ctx.fillStyle='#302b27';
+    ctx.fillRect(eye.x-1,eye.y,3,1);
+    return;
+  }
+  // One-pixel gaze steps, constrained to the eye's original socket.
+  ctx.fillStyle='#292725';
+  ctx.fillRect(eye.x+gaze.x-1,eye.y+gaze.y,2,2);
 }
 function drawWave(now){
   if(now>=waveUntil)return;
@@ -63,6 +70,15 @@ let dragging=false,offsetX=0,offsetY=0;
 buddy.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;dragging=true;buddy.classList.add('dragging');const r=buddy.getBoundingClientRect();offsetX=e.clientX-r.left-r.width/2;offsetY=e.clientY-r.top-r.height/2;buddy.setPointerCapture(e.pointerId);});
 buddy.addEventListener('pointermove',e=>{if(!dragging)return;const r=stage.getBoundingClientRect();buddy.style.left=(e.clientX-r.left-offsetX)+'px';buddy.style.top=(e.clientY-r.top-offsetY)+'px';buddy.style.transform='translate(-50%,-50%)';});
 buddy.addEventListener('pointerup',()=>{dragging=false;buddy.classList.remove('dragging');});
+stage.addEventListener('pointermove',e=>{
+  if(!cursorEnabled)return;
+  const r=frame.getBoundingClientRect();
+  const cx=r.left+r.width/2, cy=r.top+r.height/2;
+  const dx=(e.clientX-cx)/Math.max(1,r.width/2);
+  const dy=(e.clientY-cy)/Math.max(1,r.height/2);
+  gaze={x:Math.abs(dx)<.12?0:dx<0?-1:1,y:Math.abs(dy)<.12?0:dy<0?-1:1};
+});
+stage.addEventListener('pointerleave',()=>{gaze={x:0,y:0};});
 const area=$('typingArea');let start=0,chars=0;
 area.addEventListener('input',()=>{
  const now=Date.now();if(!start)start=now;chars=area.value.length;lastInput=now;$('typedChars').textContent=chars;
