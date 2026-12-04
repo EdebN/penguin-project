@@ -106,7 +106,7 @@ function renderStore(){const today=new Date().toISOString().slice(0,10);if(econo
 function awardTyping(delta){const before=economy.lifetimeChars,oldWords=Math.floor(before/5);economy.lifetimeChars+=delta;const newWords=Math.floor(economy.lifetimeChars/5);const coins=Math.floor(economy.lifetimeChars/10)-Math.floor(before/10);economy.coins+=coins+(Math.floor(newWords/100)-Math.floor(oldWords/100))*25;if(coins>0||Math.floor(newWords/100)>Math.floor(oldWords/100)){saveEconomy();refreshEconomy();}}
 
 area.addEventListener('input',()=>{
- const now=Date.now();if(!start)start=now;const previous=chars;chars=area.value.length;lastInput=now;if(chars>previous)awardTyping(chars-previous);$('typedChars').textContent=chars;
+ const now=Date.now();if(!start)start=now;if(sleeping){sleeping=false;buddy.classList.remove('sleeping');setMood('focused');}const previous=chars;chars=area.value.length;lastInput=now;if(chars>previous)awardTyping(chars-previous);$('typedChars').textContent=chars;
  const elapsed=Math.max((now-start)/60000,1/60),wpm=Math.round((chars/5)/elapsed);
  $('liveWpm').textContent=wpm;$('wpmNumber').textContent=wpm;window.typingBuddyPeak=Math.max(window.typingBuddyPeak,wpm);if(!window.typingBuddySamples.length||now-(window.typingBuddyLastSample||0)>1000){window.typingBuddySamples.push(wpm);window.typingBuddySamples=window.typingBuddySamples.slice(-30);window.typingBuddyLastSample=now;}$('wpm').value=Math.min(160,wpm);$('wpmValue').value=Math.min(160,wpm);react('typing away…');
 });
