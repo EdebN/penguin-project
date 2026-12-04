@@ -19,8 +19,7 @@
         <div class="section-heading"><span>01</span><h1>Appearance</h1></div>
         <label class="control-label" for="scale">Penguin size <output id="scaleValue">100%</output></label>
         <input id="scale" type="range" min="60" max="300" value="100">
-        <label class="control-label" for="wpm">Displayed WPM <output id="wpmValue">64</output></label>
-        <input id="wpm" type="range" min="0" max="160" value="64">
+        
         <div class="toggle-row"><div><b>WPM display</b><small>Show the floating counter</small></div><label class="switch"><input id="showWpm" type="checkbox" checked><span></span></label></div>
         <div class="section-heading second"><span>02</span><h2>Try an interaction</h2></div>
         <div class="actions">
@@ -33,7 +32,7 @@
         <div class="stage-head"><div><span class="eyebrow">LIVE CANVAS</span><h2>Your desktop buddy</h2></div><span class="preview-tag">PREVIEW</span></div>
         <div class="stage" id="stage">
           <div class="buddy" id="buddy">
-            <div class="wpm-card" id="wpmCard"><strong id="wpmNumber">64</strong><span>WPM</span></div>
+            <div class="wpm-card" id="wpmCard"><strong id="wpmNumber">0</strong><span>AVG WPM</span></div>
             <div class="penguin-frame" id="penguinFrame">
               <img id="penguinBase" src="./assets/penguin.png?v=6a368aa" loading="eager" decoding="sync" alt="Your original pixel-art penguin"><canvas id="penguin" width="51" height="51" aria-hidden="true"></canvas><img id="waveAnimation" src="./assets/The-fuzzy-penguin-chick-with-a-light-tan-body-and-dark-head-%20(1).webp" alt="" aria-hidden="true">
             </div>
@@ -53,7 +52,7 @@
         <header class="stats-header"><div><span class="eyebrow">TYPING BUDDY</span><h2 id="statsTitle">Your typing stats</h2></div><div class="menu-actions"><button id="openStore">Store · ✦ <b id="coinBalance">0</b></button><button id="closeStats" aria-label="Close statistics">×</button></div></header>
         <div class="stats-grid">
           <article><small>CURRENT SPEED</small><strong id="dashCurrent">0 <i>WPM</i></strong></article>
-          <article><small>SESSION AVERAGE</small><strong id="dashAverage">0 <i>WPM</i></strong></article>
+          <article><small>LIFETIME AVERAGE</small><strong id="dashAverage">0 <i>WPM</i></strong></article>
           <article><small>PEAK SPEED</small><strong id="dashPeak">0 <i>WPM</i></strong></article>
           <article><small>WORDS TYPED</small><strong id="dashWords">0</strong></article>
         </div>
@@ -64,6 +63,6 @@
     </section>
     <footer><span>Typing Buddy · early design prototype</span><span>Local preview only · no keystrokes are saved</span></footer>
   </main>
-  <script src="script.js?v=buddy-idle-menu-2"></script>
+  <script src="script.js?v=buddy-lifetime-average-1"></script>
 </body>
 </html>
