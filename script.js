@@ -1,23 +1,83 @@
 const $=id=>document.getElementById(id);
-const buddy=$('buddy'), penguin=$('penguin'), frame=$('penguinFrame');
-penguin.addEventListener('load',()=>frame.classList.add('has-art'));
-penguin.addEventListener('error',()=>frame.classList.remove('has-art'));
+const buddy=$('buddy'), penguin=$('penguin'), frame=$('penguinFrame'), stage=$('stage');
+const ctx=penguin.getContext('2d',{alpha:true});
+ctx.imageSmoothingEnabled=false;
+const source=new Image();
+source.src='assets/penguin.png';
+let artReady=false, idleEnabled=true, cursorEnabled=false, sleeping=false;
+let gaze={x:0,y:0}, targetGaze={x:0,y:0}, blinkUntil=0, nextBlink=performance.now()+2400;
+let waveStart=0, waveUntil=0, moodTimer=0, lastTyping=0;
+const W=51,H=51;
+source.onload=()=>{artReady=true;render(performance.now());};
+source.onerror=()=>{$('mood').textContent='penguin image could not load';};
+function pixelRect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),w,h);}
+function render(now){
+  requestAnimationFrame(render);
+  if(!artReady)return;
+  const dt=1/60;
+  gaze.x+=(targetGaze.x-gaze.x)*.18; gaze.y+=(targetGaze.y-gaze.y)*.18;
+  if(now>nextBlink && now>blinkUntil){blinkUntil=now+145;nextBlink=now+3000+Math.random()*2600;}
+  const blink=now<blinkUntil;
+  const idle=idleEnabled&&!sleeping;
+  const breath=idle?Math.sin(now/620)*.55:0;
+  const bob=idle?Math.round(Math.sin(now/1050)*.65):0;
+  ctx.clearRect(0,0,W,H);
+  ctx.save();
+  ctx.translate(0,Math.round(breath)+bob);
+  ctx.drawImage(source,0,0,W,H);
+  ctx.restore();
+
+  // Eye movement is rendered as crisp, one-pixel gaze steps.
+  // The source artwork remains untouched; the overlay is confined to the eye area.
+  const gx=Math.round(gaze.x), gy=Math.round(gaze.y);
+  if(!blink){
+    // Eye whites are sampled from the original face so the pupils remain in the artwork's palette.
+    const eyePatch=ctx.getImageData(19,8,16,10);
+    const data=eyePatch.data;
+    let light=[232,226,211];
+    for(let i=0;i<data.length;i+=4){if(data[i+3]>0 && data[i]>150 && data[i+1]>140 && data[i+2]>120){light=[data[i],data[i+1],data[i+2]];break;}}
+    const face='rgb('+light.join(',')+')';
+    // Cover the resting pupils, then place two tiny pixel pupils in the selected gaze direction.
+    pixelRect(20,10,3,3,face); pixelRect(29,10,3,3,face);
+    pixelRect(21+gx,10+gy,2,2,'#211e1b');
+    pixelRect(30+gx,10+gy,2,2,'#211e1b');
+  }else{
+    // A brief eyelid line, held for two animation frames.
+    pixelRect(20,11,4,1,'#292622'); pixelRect(29,11,4,1,'#292622');
+  }
+
+  // Waving is a short sequence of pixel-art wing strokes, not a whole-image wobble.
+  if(now<waveUntil){
+    const p=(now-waveStart)/780;
+    const lift=Math.round(Math.sin(p*Math.PI*4)*2);
+    const phase=Math.floor(p*8);
+    const wingX=phase%2?39:38;
+    pixelRect(wingX,25-lift,3,7,'#8c8170');
+    pixelRect(wingX+1,24-lift,2,5,'#b8ad98');
+    pixelRect(wingX+2,23-lift,2,3,'#d4c9b4');
+  }
+  if(sleeping){
+    pixelRect(20,11,4,1,'#292622'); pixelRect(29,11,4,1,'#292622');
+  }
+}
+requestAnimationFrame(render);
+
 $('scale').addEventListener('input',e=>{$('scaleValue').value=e.target.value+'%';buddy.style.setProperty('--buddy-scale',e.target.value/100);});
 $('wpm').addEventListener('input',e=>{const n=e.target.value;$('wpmValue').value=n;$('wpmNumber').textContent=n;});
 $('showWpm').addEventListener('change',e=>$('wpmCard').hidden=!e.target.checked);
-$('idle').addEventListener('change',e=>buddy.classList.toggle('idle',e.target.checked));
-$('cursor').addEventListener('change',e=>{buddy.dataset.cursor=e.target.checked?'on':'off';});
-buddy.classList.add('idle');
-function react(label,cls='reaction'){buddy.classList.remove('reaction','sleeping');void buddy.offsetWidth;buddy.classList.add(cls);$('mood').textContent=label;setTimeout(()=>buddy.classList.remove(cls),1300);}
-document.querySelectorAll('[data-action]').forEach(btn=>btn.addEventListener('click',()=>{const a=btn.dataset.action;if(a==='wave')react('hello there');if(a==='happy')react('having a good day');if(a==='sleep'){buddy.classList.add('sleeping');$('mood').textContent='zzz…';}if(a==='reset'){buddy.classList.remove('sleeping','reaction');$('mood').textContent='quietly keeping you company';}}));
-buddy.addEventListener('click',e=>{if(!buddy.classList.contains('dragging'))react('you found the penguin');});
-const stage=$('stage');let dragging=false,offsetX=0,offsetY=0;
+$('idle').addEventListener('change',e=>{idleEnabled=e.target.checked;});
+$('cursor').addEventListener('change',e=>{cursorEnabled=e.target.checked; if(!cursorEnabled)targetGaze={x:0,y:0};});
+function react(label){$('mood').textContent=label;clearTimeout(moodTimer);moodTimer=setTimeout(()=>{if(!sleeping)$('mood').textContent='quietly keeping you company';},1800);}
+function wave(){sleeping=false;waveStart=performance.now();waveUntil=waveStart+780;react('hello there');}
+document.querySelectorAll('[data-action]').forEach(btn=>btn.addEventListener('click',()=>{const a=btn.dataset.action;if(a==='wave')wave();if(a==='happy'){wave();react('having a good day');}if(a==='sleep'){sleeping=true;$('mood').textContent='zzz…';}if(a==='reset'){sleeping=false;waveUntil=0;targetGaze={x:0,y:0};react('quietly keeping you company');}}));
+buddy.addEventListener('click',()=>{if(!buddy.classList.contains('dragging'))wave();});
+let dragging=false,offsetX=0,offsetY=0;
 buddy.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;dragging=true;buddy.classList.add('dragging');const r=buddy.getBoundingClientRect();offsetX=e.clientX-r.left-r.width/2;offsetY=e.clientY-r.top-r.height/2;buddy.setPointerCapture(e.pointerId);});
-buddy.addEventListener('pointermove',e=>{if(!dragging)return;const r=stage.getBoundingClientRect();const x=e.clientX-r.left-offsetX,y=e.clientY-r.top-offsetY;buddy.style.left=x+'px';buddy.style.top=y+'px';buddy.style.transform='translate(-50%,-50%)';});
+buddy.addEventListener('pointermove',e=>{if(!dragging)return;const r=stage.getBoundingClientRect();buddy.style.left=(e.clientX-r.left-offsetX)+'px';buddy.style.top=(e.clientY-r.top-offsetY)+'px';buddy.style.transform='translate(-50%,-50%)';});
 buddy.addEventListener('pointerup',()=>{dragging=false;buddy.classList.remove('dragging');});
-$('cursor').addEventListener('change',e=>{if(e.target.checked)stage.addEventListener('pointermove',lookAt);else stage.removeEventListener('pointermove',lookAt);});
-function lookAt(e){const r=buddy.getBoundingClientRect();const dx=e.clientX-(r.left+r.width/2);$('mood').textContent=Math.abs(dx)<55?'keeping an eye on you':dx<0?'looking left':'looking right';}
+stage.addEventListener('pointermove',e=>{if(!cursorEnabled)return;const r=buddy.getBoundingClientRect();const dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);targetGaze={x:Math.abs(dx)<12?0:dx<0?-1:1,y:Math.abs(dy)<12?0:dy<0?-1:1};});
+stage.addEventListener('pointerleave',()=>{targetGaze={x:0,y:0};});
 const area=$('typingArea');let start=0,chars=0,lastInput=0;
-area.addEventListener('input',()=>{const now=Date.now();if(!start)start=now;chars=area.value.length;lastInput=now;$('typedChars').textContent=chars;const elapsed=Math.max((now-start)/60000,1/60);const wpm=Math.round((chars/5)/elapsed);$('liveWpm').textContent=wpm;$('wpmNumber').textContent=wpm;$('wpm').value=Math.min(160,wpm);$('wpmValue').value=Math.min(160,wpm);react('typing away…');});
-setInterval(()=>{if(!lastInput)return;if(Date.now()-lastInput>2500){$('liveWpm').textContent='0';$('wpmNumber').textContent='0';$('mood').textContent='quietly waiting';}},500);
+area.addEventListener('input',()=>{const now=Date.now();if(!start)start=now;chars=area.value.length;lastInput=now;$('typedChars').textContent=chars;const elapsed=Math.max((now-start)/60000,1/60);const wpm=Math.round((chars/5)/elapsed);$('liveWpm').textContent=wpm;$('wpmNumber').textContent=wpm;$('wpm').value=Math.min(160,wpm);$('wpmValue').value=Math.min(160,wpm);react('typing away…');if(wpm>0)waveStart=performance.now();});
+setInterval(()=>{if(!lastInput)return;if(Date.now()-lastInput>2500){$('liveWpm').textContent='0';$('wpmNumber').textContent='0';if(!sleeping)react('quietly waiting');}},500);
 $('clearText').addEventListener('click',()=>{area.value='';start=0;chars=0;lastInput=0;$('typedChars').textContent='0';$('liveWpm').textContent='0';$('wpmNumber').textContent='0';});
