@@ -105,8 +105,10 @@ final class BuddyStore: ObservableObject {
     private func recordKey(code: UInt16, flags: NSEvent.ModifierFlags) {
         guard settings.monitoringEnabled, settings.profile != "Sleep", settings.profile != "Hidden" else { return }
         let now = Date()
+        var gapSinceLast: TimeInterval = 0
         if let previous = lastKeyDate {
             let gap = now.timeIntervalSince(previous)
+            gapSinceLast = gap
             if gap <= 2.5 { stats.activeSeconds += gap; sessionActiveSeconds += gap }
             else { finishSession() }
         } else {
@@ -133,11 +135,11 @@ final class BuddyStore: ObservableObject {
         } else if code == 51 || code == 117 {
             stats.backspaces += 1
         }
-        let activeMinutes = max(stats.activeSeconds / 60, 1.0 / 60.0)
-        currentWPM = Int((Double(stats.characters) / 5.0 / activeMinutes).rounded())
+        let activeMinutes = max(sessionActiveSeconds / 60, 1.0 / 60.0)
+        currentWPM = Int((Double(sessionCharacters) / 5.0 / activeMinutes).rounded())
         stats.peakWPM = max(stats.peakWPM, currentWPM)
         today.peakWPM = max(today.peakWPM, currentWPM)
-        today.activeSeconds += (lastKeyDate.map { now.timeIntervalSince($0) } ?? 0) <= 2.5 ? (lastKeyDate.map { now.timeIntervalSince($0) } ?? 0) : 0
+        today.activeSeconds += gapSinceLast <= 2.5 ? gapSinceLast : 0
         stats.daily[day] = today
         mood = "focused"
         checkAchievements()
@@ -158,6 +160,7 @@ final class BuddyStore: ObservableObject {
             stats.longestSessionSeconds = max(stats.longestSessionSeconds, Date().timeIntervalSince(start))
         }
         sessionStart = Date()
+        stats.sessions += 1
         sessionKeys = 0
         sessionCharacters = 0
         sessionActiveSeconds = 0
