@@ -12,18 +12,41 @@ let cursorEnabled=true, gaze={x:0,y:0};
 let blinkUntil=0,nextBlink=performance.now()+2200;
 let waveStart=0,waveUntil=0,moodTimer=0,lastInput=0;
 const waveFrames=[-.10,-.25,-.42,-.25,-.08,.12,-.08,-.25];
-source.onload=()=>{artReady=true;const probe=document.createElement('canvas');probe.width=W;probe.height=H;const pctx=probe.getContext('2d');pctx.drawImage(source,0,0);const p=pctx.getImageData(0,0,W,H).data;const i=((eye.y+2)*W+(eye.x-1))*4;eyePatch=`rgb(${p[i]},${p[i+1]},${p[i+2]})`;frame.classList.add('has-art');};
+function detectEye(){
+  const scan=document.createElement('canvas');scan.width=W;scan.height=H;
+  const sc=scan.getContext('2d',{willReadFrequently:true});sc.drawImage(source,0,0,W,H);
+  const pixels=sc.getImageData(0,0,W,H).data;
+  let best=null,bestScore=-Infinity;
+  for(let y=4;y<=17;y++)for(let x=12;x<=38;x++){
+    const i=(y*W+x)*4,r=pixels[i],g=pixels[i+1],b=pixels[i+2],a=pixels[i+3];
+    if(a<200||r>75||g>75||b>75)continue;
+    let light=0;
+    for(let yy=-2;yy<=2;yy++)for(let xx=-2;xx<=2;xx++){
+      if(!xx&&!yy)continue;
+      const j=((y+yy)*W+x+xx)*4;
+      if(pixels[j+3]>200&&pixels[j]>145&&pixels[j+1]>135&&pixels[j+2]>115)light++;
+    }
+    const score=light-Math.abs(x-25)*.12-Math.abs(y-10)*.08;
+    if(score>bestScore){bestScore=score;best={x,y};}
+  }
+  if(best&&bestScore>3){
+    eye=best;
+    const i=((Math.min(H-1,best.y+2))*W+Math.min(W-1,best.x-2))*4;
+    eyeColor='rgb('+pixels[i]+','+pixels[i+1]+','+pixels[i+2]+')';
+  }
+}
+source.onload=()=>{artReady=true;detectEye();const probe=document.createElement('canvas');probe.width=W;probe.height=H;const pctx=probe.getContext('2d');pctx.drawImage(source,0,0);const p=pctx.getImageData(0,0,W,H).data;const i=((eye.y+2)*W+(eye.x-1))*4;eyePatch=`rgb(${p[i]},${p[i+1]},${p[i+2]})`;frame.classList.add('has-art');};
 source.onerror=()=>{$('mood').textContent='penguin image could not load';};
 function pixelRect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),w,h);}
 function drawEye(now){
-  // Keep the original eye position. During a blink, simply close the eye
-  // by restoring the surrounding face pixels: no black line underneath it.
+  if(!eye)return;
+  const x=eye.x,y=eye.y;
   const blink=now<blinkUntil||sleeping;
-  ctx.fillStyle=eyePatch;
-  ctx.fillRect(eye.x-2,eye.y-2,5,5);
+  // Restore the small eye area to the sampled face tone for a clean closed-eye frame.
+  pixelRect(x-2,y-2,5,5,eyeColor);
   if(blink)return;
-  ctx.fillStyle='#292725';
-  ctx.fillRect(eye.x+gaze.x-1,eye.y+gaze.y,2,2);
+  const gx=Math.round(gaze.x),gy=Math.round(gaze.y);
+  pixelRect(x+gx,y+gy,2,2,'#17191a');
 }
 function drawWave(now){
   if(now>=waveUntil)return;
