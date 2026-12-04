@@ -49,8 +49,6 @@ requestAnimationFrame(render);
 $('scale').addEventListener('input',e=>{$('scaleValue').value=e.target.value+'%';buddy.style.setProperty('--buddy-scale',e.target.value/100);});
 $('wpm').addEventListener('input',e=>{const n=e.target.value;$('wpmValue').value=n;$('wpmNumber').textContent=n;});
 $('showWpm').addEventListener('change',e=>$('wpmCard').hidden=!e.target.checked);
-$('idle').addEventListener('change',e=>{idleEnabled=e.target.checked;});
-$('cursor').addEventListener('change',e=>{cursorEnabled=e.target.checked;if(!cursorEnabled)targetGaze={x:0,y:0};});
 function react(label){$('mood').textContent=label;clearTimeout(moodTimer);moodTimer=setTimeout(()=>{if(!sleeping)$('mood').textContent='quietly keeping you company';},1800);}
 function wave(){sleeping=false;waveStart=performance.now();waveUntil=waveStart+waveFrames.length*105;react('hello there');}
 document.querySelectorAll('[data-action]').forEach(btn=>btn.addEventListener('click',()=>{
