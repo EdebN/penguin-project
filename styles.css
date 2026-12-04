@@ -5,3 +5,10 @@
 .penguin-frame #waveAnimation{display:none;position:absolute;inset:0;z-index:3;width:153px;height:153px;object-fit:contain;image-rendering:pixelated;image-rendering:crisp-edges}
 .penguin-frame.is-waving img#waveAnimation{display:block}
 .penguin-frame.is-waving img#penguinBase,.penguin-frame.is-waving canvas{display:none!important}
+
+/* Uploaded full-frame PNG eye poses and animated WebP wave. */
+.penguin-frame canvas{display:none!important}
+.penguin-frame img#penguinBase{display:block}
+.penguin-frame.has-art img#penguinBase{display:block}
+.penguin-frame.is-waving img#waveAnimation{display:block}
+.penguin-frame.is-waving img#penguinBase{display:none!important}
