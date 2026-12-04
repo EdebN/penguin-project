@@ -6,7 +6,7 @@ source.src='./assets/penguin.png';
 const W=51,H=51;
 let artReady=false,sleeping=false;
 let gaze={x:0,y:0},blinkUntil=0,nextBlink=performance.now()+2400;
-let waveStart=0,waveUntil=0,moodTimer=0,lastInput=0;
+let moodTimer=0,lastInput=0,waveTimer=0;
 let pixels=null;
 
 // Hand-authored coordinates in the original 51×51 sprite.
@@ -31,7 +31,7 @@ const WING_FRAMES=[
   [[0,-4],[1,-4],[2,-3],[3,-1],[3,1],[2,3],[1,4],[0,3],[-1,1],[-1,-1]],
   [[0,-2],[1,-2],[2,-1],[3,1],[3,3],[2,5],[1,6],[0,5],[-1,3],[-1,1]]
 ];
-let blinkStarted=0,wingPose=-1,wingBody=null,wingFill=null,wingShade=null;
+let blinkStarted=0;
 function sample(x,y){const i=(y*W+x)*4;return [pixels[i],pixels[i+1],pixels[i+2],pixels[i+3]];}
 function rgb(c){return 'rgb('+c[0]+','+c[1]+','+c[2]+')';}
 function pixel(x,y,color){ctx.fillStyle=color;ctx.fillRect(x,y,1,1);}
@@ -64,21 +64,6 @@ function drawEye(now){
   pixel(EYE.x+dx,EYE.y+dy,'#17191a');
   pixel(EYE.x+dx+1,EYE.y+dy,'#17191a');
 }
-function drawWing(now){
-  if(now>=waveUntil)return;
-  const elapsed=now-waveStart;
-  const sequence=[0,1,2,1,0,1,2,1,0];
-  const index=Math.min(sequence.length-1,Math.floor(elapsed/115));
-  const pose=WING_FRAMES[sequence[index]];
-  // Repaint the small wing root with the sampled body tone, then draw a new
-  // hand-authored silhouette. No crop, transform, rotation, or CSS animation.
-  for(let y=25;y<=36;y++)for(let x=36;x<=44;x++)pixel(x,y,wingBody);
-  const ox=39,oy=29;
-  for(const [x,y] of pose)pixel(ox+x,oy+y,wingFill);
-  // A short dark contour gives the flipper a clean pixel edge.
-  const edge=pose.filter(([x,y])=>x>=2||y>=5);
-  for(const [x,y] of edge)pixel(ox+x+1,oy+y,wingShade);
-}
 function render(now){
   requestAnimationFrame(render);
   if(!artReady)return;
@@ -87,7 +72,6 @@ function render(now){
   ctx.imageSmoothingEnabled=false;
   ctx.drawImage(source,0,0,W,H);
   drawEye(now);
-  drawWing(now);
 }
 requestAnimationFrame(render);
 
@@ -95,13 +79,13 @@ $('scale').addEventListener('input',e=>{$('scaleValue').value=e.target.value+'%'
 $('wpm').addEventListener('input',e=>{const n=e.target.value;$('wpmValue').value=n;$('wpmNumber').textContent=n;});
 $('showWpm').addEventListener('change',e=>$('wpmCard').hidden=!e.target.checked);
 function react(label){$('mood').textContent=label;clearTimeout(moodTimer);moodTimer=setTimeout(()=>{if(!sleeping)$('mood').textContent='quietly keeping you company';},1800);}
-function wave(){sleeping=false;waveStart=performance.now();waveUntil=waveStart+9*115;react('hello there');}
+function wave(){sleeping=false;clearTimeout(waveTimer);frame.classList.add('is-waving');react('hello there');waveTimer=setTimeout(()=>frame.classList.remove('is-waving'),2600);}
 document.querySelectorAll('[data-action]').forEach(btn=>btn.addEventListener('click',()=>{
  const a=btn.dataset.action;
  if(a==='wave')wave();
  if(a==='happy'){wave();react('having a good day');}
- if(a==='sleep'){sleeping=true;$('mood').textContent='zzz…';}
- if(a==='reset'){sleeping=false;waveUntil=0;react('quietly keeping you company');}
+ if(a==='sleep'){sleeping=true;clearTimeout(waveTimer);frame.classList.remove('is-waving');$('mood').textContent='zzz…';}
+ if(a==='reset'){sleeping=false;clearTimeout(waveTimer);frame.classList.remove('is-waving');react('quietly keeping you company');}
 }));
 buddy.addEventListener('click',()=>{if(!buddy.classList.contains('dragging'))wave();});
 let dragging=false,offsetX=0,offsetY=0;
