@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
 const buddy=$('buddy'), frame=$('penguinFrame'), stage=$('stage');
-const base=$('penguinBase'), waveImage=$('waveAnimation'), walkImage=$('walkAnimation');
-let sleeping=false, moodTimer=0,lastInput=0,waveTimer=0,walking=false,walkTimer=0,walkFrameTimer=0,walkRaf=0,walkDirection=1,walkPosition=0,walkLastTime=0;
+const base=$('penguinBase'), waveImage=$('waveAnimation'), walkImage=$('walkAnimation'), diveImage=$('diveAnimation'), reenterImage=$('reenterAnimation');
+let sleeping=false, moodTimer=0,lastInput=0,waveTimer=0,walking=false,walkTimer=0,walkFrameTimer=0,walkRaf=0,walkDirection=1,walkPosition=0,walkLastTime=0,diveTimer=0,diveFrameTimer=0,diving=false;
 let idleSince=Date.now(), idleStage=0, manuallySleeping=false;
 const moodLabels={content:'content',happy:'feeling chirpy',focused:'in the zone',sleepy:'getting sleepy',sleeping:'fast asleep'};
 function setMood(m){$('mood').textContent=moodLabels[m]||m;$('moodDot').dataset.mood=m;}
@@ -25,7 +25,8 @@ const original='./assets/penguin.png';
 let currentFrame='';
 function preload(src){const img=new Image();img.src=src;}
 const walkFrames=Array.from({length:8},(_,i)=>'./assets/walk%20animation/frame-'+(i+1)+'.png');
-[...Object.values(gazeFrames),...blinkFrames,waveImage.src,...walkFrames].forEach(preload);
+const diveFrames=Array.from({length:8},(_,i)=>'./assets/dive/frame-'+(i+1)+'.png');
+[...Object.values(gazeFrames),...blinkFrames,waveImage.src,reenterImage.src,...walkFrames,...diveFrames].forEach(preload);
 function gazeAsset(){
   const x=gaze.x,y=gaze.y;
   if(x===0&&y===0)return original;
@@ -59,10 +60,11 @@ $('scale').addEventListener('input',e=>{$('scaleValue').value=e.target.value+'%'
 $('showWpm').addEventListener('change',e=>$('wpmCard').hidden=!e.target.checked);
 function react(label){if(typeof appState!=='undefined'&&appState.settings.quietMode)return;const m=label==='typing away…'?'focused':label==='hello there'||label==='having a good day'?'happy':label==='quietly waiting'?'sleepy':'content';setMood(m);clearTimeout(moodTimer);moodTimer=setTimeout(()=>{if(!sleeping)setMood(lastInput&&Date.now()-lastInput<2500?'focused':'content');},2200);}
 function wakeBuddy(){sleeping=false;manuallySleeping=false;idleSince=Date.now();idleStage=0;buddy.classList.remove('sleeping');}
-function wave(){wakeBuddy();stopWalking();clearTimeout(waveTimer);frame.classList.add('is-waving');react('hello there');playTone(620,.08);waveTimer=setTimeout(()=>frame.classList.remove('is-waving'),2600);}
+function wave(){if(diving)return;wakeBuddy();stopWalking();clearTimeout(waveTimer);frame.classList.add('is-waving');react('hello there');playTone(620,.08);waveTimer=setTimeout(()=>frame.classList.remove('is-waving'),2600);}
 document.querySelectorAll('[data-action]').forEach(btn=>btn.addEventListener('click',()=>{
  const a=btn.dataset.action;
  if(a==='wave')wave();
+ if(a==='dive')playDive();
  if(a==='walk'){if(walking)stopWalking();else{wakeBuddy();startWalking(true);}}
  if(a==='happy'){wave();react('having a good day');}
  if(a==='sleep'){sleeping=true;manuallySleeping=true;buddy.classList.add('sleeping');clearTimeout(waveTimer);frame.classList.remove('is-waving');setMood('sleeping');}
@@ -188,9 +190,22 @@ for(const [id,key] of Object.entries({soundEnabled:'sound',reducedMotion:'reduce
 $('exportData').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({version:2,economy,appState},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='typing-buddy-backup-'+localDay()+'.json';a.click();URL.revokeObjectURL(url);$('dataMessage').textContent='Backup exported.';});
 $('importData').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!data.economy||!data.appState)throw new Error('This is not a Typing Buddy backup.');economy={...economy,...data.economy};appState={...appState,...data.appState};saveEconomy();saveApp();applySettings();refreshEconomy();renderDaily();renderProgress();renderInsights();$('dataMessage').textContent='Backup imported.';}catch(err){$('dataMessage').textContent=err.message||'Could not import that backup.';}e.target.value='';});
 $('resetData').addEventListener('click',()=>{if(confirm('Reset all Typing Buddy preview data, including coins and achievements? Export a backup first if you want to keep it.')){localStorage.removeItem(KEY);localStorage.removeItem(APP_KEY);location.reload();}});
+function playDive(){
+ if(diving)return;
+ wakeBuddy();stopWalking();clearTimeout(waveTimer);frame.classList.remove('is-waving','is-facing');
+ diving=true;frame.classList.add('is-diving');setMood('content');
+ let n=0;diveImage.src=diveFrames[0];clearInterval(diveFrameTimer);
+ diveFrameTimer=setInterval(()=>{n++;if(n<diveFrames.length)diveImage.src=diveFrames[n];},115);
+ clearTimeout(diveTimer);
+ diveTimer=setTimeout(()=>{
+  clearInterval(diveFrameTimer);frame.classList.remove('is-diving');frame.classList.add('is-reentering');
+  diveTimer=setTimeout(()=>{frame.classList.remove('is-reentering');diving=false;showFrame(gazeAsset());setMood('content');},1800);
+ },920);
+}
 function updateWalkControl(){const button=document.querySelector('[data-action="walk"]');if(!button)return;button.textContent=walking?'Stop walking':'Walk';button.setAttribute('aria-pressed',String(walking));button.classList.toggle('active',walking);}
 function stopWalking(){if(!walking)return;walking=false;clearInterval(walkFrameTimer);cancelAnimationFrame(walkRaf);walkRaf=0;walkLastTime=0;frame.style.setProperty('--facing-scale',frame.style.getPropertyValue('--walk-direction')||'1');frame.classList.remove('is-walking');frame.classList.add('is-facing');updateWalkControl();}
 function startWalking(manual=false){
+ if(diving)return;
  if(appState.settings.reducedMotion||appState.settings.quietMode||walking||sleeping||frame.classList.contains('is-waving')||document.hidden)return;
  const box=stage.getBoundingClientRect(),r=buddy.getBoundingClientRect();
  if(box.width<250)return;
