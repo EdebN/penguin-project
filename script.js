@@ -447,11 +447,9 @@ function throwSnowballAt(point,manual=false){
  // Choose a flight time from the distance, then solve the launch velocity so
  // gravity carries the snowball naturally into the selected target.
  const flightTime=Math.max(.38,Math.min(1.12,.38+distance/1150));
- const arcHeight=48+Math.min(105,distance*.13);
  const initialVy=(dy-.5*gravity*flightTime*flightTime)/flightTime;
  const initialVx=dx/flightTime;
  const started=performance.now();
- let previous=started;
  function fly(now){
   const t=Math.min(flightTime/1000,(now-started)/1000);
   const x=startX+initialVx*t;
@@ -460,13 +458,10 @@ function throwSnowballAt(point,manual=false){
   const angle=Math.atan2(vy,vx)*180/Math.PI;
   ball.style.left=x+'px';ball.style.top=y+'px';
   ball.style.transform='translate(-50%,-50%) rotate('+(angle+t*520)+'deg)';
-  previous=now;
   if(t<flightTime){requestAnimationFrame(fly);return;}
   ball.remove();
   snowballImpact(targetX,targetY);
  }
- // A tiny upward bias keeps short throws from looking like a flat UI transition.
- if(distance>0&&arcHeight>0){/* arc is produced by the gravity solution above */}
  requestAnimationFrame(fly);
  if(!manual){lastSnowballAt=Date.now();setTimeout(()=>{if(!sleeping&&Date.now()>=snowballAngerUntil)setMood('content');},1400);}
 }
