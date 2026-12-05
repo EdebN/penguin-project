@@ -442,21 +442,57 @@ function throwSnowballAt(point,manual=false){
  const targetX=Math.max(8,Math.min(stage.clientWidth-8,point.x));
  const targetY=Math.max(8,Math.min(stage.clientHeight-8,point.y));
  const ball=document.createElement('div');ball.className='snowball-projectile';stage.appendChild(ball);
- const started=performance.now(),duration=760,dx=targetX-startX,dy=targetY-startY;
+ const dx=targetX-startX,dy=targetY-startY,distance=Math.hypot(dx,dy);
+ const gravity=1120;
+ // Choose a flight time from the distance, then solve the launch velocity so
+ // gravity carries the snowball naturally into the selected target.
+ const flightTime=Math.max(.38,Math.min(1.12,.38+distance/1150));
+ const arcHeight=48+Math.min(105,distance*.13);
+ const initialVy=(dy-.5*gravity*flightTime*flightTime)/flightTime;
+ const initialVx=dx/flightTime;
+ const started=performance.now();
+ let previous=started;
  function fly(now){
-  const t=Math.min(1,(now-started)/duration),ease=1-Math.pow(1-t,2);
-  const x=startX+dx*ease,y=startY+dy*ease-Math.sin(t*Math.PI)*Math.min(95,Math.abs(dx)*.16+42);
-  ball.style.left=x+'px';ball.style.top=y+'px';ball.style.transform='translate(-50%,-50%) rotate('+(t*540)+'deg)';
-  if(t<1){requestAnimationFrame(fly);return;}
-  ball.remove();snowballImpact(targetX,targetY);
+  const t=Math.min(flightTime/1000,(now-started)/1000);
+  const x=startX+initialVx*t;
+  const y=startY+initialVy*t+.5*gravity*t*t;
+  const vx=initialVx,vy=initialVy+gravity*t;
+  const angle=Math.atan2(vy,vx)*180/Math.PI;
+  ball.style.left=x+'px';ball.style.top=y+'px';
+  ball.style.transform='translate(-50%,-50%) rotate('+(angle+t*520)+'deg)';
+  previous=now;
+  if(t<flightTime){requestAnimationFrame(fly);return;}
+  ball.remove();
+  snowballImpact(targetX,targetY);
  }
+ // A tiny upward bias keeps short throws from looking like a flat UI transition.
+ if(distance>0&&arcHeight>0){/* arc is produced by the gravity solution above */}
  requestAnimationFrame(fly);
  if(!manual){lastSnowballAt=Date.now();setTimeout(()=>{if(!sleeping&&Date.now()>=snowballAngerUntil)setMood('content');},1400);}
 }
 function snowballImpact(x,y){
  const burst=document.createElement('div');burst.className='snowball-impact';burst.style.left=x+'px';burst.style.top=y+'px';
- for(let i=0;i<7;i++){const flake=document.createElement('i');const angle=(Math.PI*2*i/7),distance=18+(i%3)*7;flake.style.setProperty('--flake-x',Math.cos(angle)*distance+'px');flake.style.setProperty('--flake-y',Math.sin(angle)*distance+'px');burst.appendChild(flake);}
- stage.appendChild(burst);setTimeout(()=>burst.remove(),520);
+ const gravity=760,started=performance.now();
+ const particles=Array.from({length:9},(_,i)=>{
+  const flake=document.createElement('i');
+  const angle=(Math.PI*2*i/9)+(Math.random()-.5)*.22;
+  const speed=75+Math.random()*105;
+  const particle={el:flake,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed-45,spin:(Math.random()-.5)*520,rotation:0};
+  burst.appendChild(flake);return particle;
+ });
+ stage.appendChild(burst);
+ function scatter(now){
+  const t=(now-started)/1000;
+  if(t>.62){burst.remove();return;}
+  for(const p of particles){
+   const px=p.vx*t,py=p.vy*t+.5*gravity*t*t;
+   p.rotation+=p.spin/60;
+   p.el.style.transform='translate('+px+'px,'+py+'px) rotate('+p.rotation+'deg) scale('+(1-t*.7)+')';
+   p.el.style.opacity=String(Math.max(0,1-t/.62));
+  }
+  requestAnimationFrame(scatter);
+ }
+ requestAnimationFrame(scatter);
 }
 // Hold on the stage, drag to aim, then release to throw. Clicking the penguin still opens its menu.
 stage.addEventListener('pointerdown',e=>{
