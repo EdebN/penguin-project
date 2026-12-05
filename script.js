@@ -481,7 +481,8 @@ function launchSnowball(origin,velocity,manual=false){
 }
 function penguinLaunchOrigin(){
  const sr=stage.getBoundingClientRect(),br=frame.getBoundingClientRect();
- return {x:br.left-sr.left+br.width*.5,y:br.top-sr.top+br.height*.48};
+ const spriteSize=spinning?128:153;
+ return {x:br.left-sr.left+br.width*.5,y:br.top-sr.top+br.height*.5-spriteSize*.02};
 }
 function throwSnowballAt(point,manual=false){
  if(!point)return;
@@ -589,7 +590,9 @@ function updateSnowballPhysics(now){
  const gravity=440,w=stage.clientWidth,h=stage.clientHeight,radius=7;
  const sr=stage.getBoundingClientRect(),pr=frame.getBoundingClientRect();
  // Use the penguin sprite itself, not the much larger wrapper containing its WPM label and mood.
- const obstacle={left:pr.left-sr.left+pr.width*.16-radius,right:pr.left-sr.left+pr.width*.84+radius,top:pr.top-sr.top+pr.height*.12-radius,bottom:pr.top-sr.top+pr.height*.91+radius};
+ const spriteSize=spinning?128:153;
+ const cx=pr.left-sr.left+pr.width*.5,cy=pr.top-sr.top+pr.height*.5;
+ const obstacle={left:cx-spriteSize*.5+spriteSize*.16-radius,right:cx-spriteSize*.5+spriteSize*.84+radius,top:cy-spriteSize*.5+spriteSize*.12-radius,bottom:cy-spriteSize*.5+spriteSize*.91+radius};
  for(const p of snowballProjectiles){
   if(p.dead)continue;
   const oldX=p.x,oldY=p.y;
