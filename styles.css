@@ -256,3 +256,17 @@
 
 .actions button.annoy-button{border-color:#8b5c58;color:#f0c2b8;background:#382a2b}
 .actions button.annoy-button:hover{border-color:#e39b8c;background:#503333}
+
+/* Snowball arena and shop */
+.fight-panel{padding:17px;border:1px solid #426b81;border-radius:12px;background:linear-gradient(145deg,#1b4056,#102b3d);display:grid;gap:15px}
+.fight-status{display:flex;align-items:center;gap:11px}.fight-status>div{display:grid;gap:4px}.fight-status b{font-size:13px;color:#e6f8ff}.fight-status small,.fight-tip{font-size:10px;line-height:1.5;color:#a6c5d5}
+.fight-status-dot{width:10px;height:10px;border-radius:50%;background:#8295a1;box-shadow:0 0 0 4px #8295a122}.fight-status-dot.active{background:#e7a6a0;box-shadow:0 0 0 4px #e7a6a022}
+.fight-toggle{border:1px solid #d8f6ff;background:linear-gradient(180deg,#e6faff,#acdced);color:#18384b;border-radius:8px;padding:12px 15px;font:700 12px 'DM Sans';cursor:pointer}.fight-tip{display:block}
+.snowball-shop{margin-top:19px;padding:16px;border:1px solid #3b596d;border-radius:12px;background:#1a3040}
+.shop-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}.shop-heading h3{font-size:18px;color:#e4f6ff;margin:5px 0}.shop-wallet{padding:7px 10px;border:1px solid #577b8d;border-radius:8px;color:#d7f3ff;font:11px 'DM Mono'}
+.snowball-shop-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.snowball-item{display:flex;align-items:center;gap:9px;min-width:0;padding:11px;background:#102b3c;border:1px solid #385d72;border-radius:9px}
+.snowball-item-art{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:8px;background:#294c60;color:#e3f8ff;font-size:19px}
+.snowball-item-copy{display:grid;gap:4px;min-width:0;flex:1}.snowball-item-copy b{font-size:10px;color:#e5f6ff}.snowball-item-copy small{font-size:8px;line-height:1.4;color:#a3c0cf}.snowball-item-copy strong{font:9px 'DM Mono';color:#c9e8f5}
+.snowball-item button{border:1px solid #a9d9e9;background:#d8f4fc;color:#17394c;border-radius:6px;padding:6px 8px;font:9px 'DM Sans';cursor:pointer}.snowball-item button:disabled{opacity:.55;cursor:default}
+.shop-note{display:block;margin-top:11px;color:#91b2c3;font-size:9px;line-height:1.5}.snowball-projectile{will-change:left,top,transform}
+@media(max-width:560px){.snowball-shop-grid{grid-template-columns:1fr}.snowball-item{padding:9px}}
