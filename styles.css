@@ -173,6 +173,7 @@
 .penguin-frame.is-walking #walkAnimation{display:block}
 .penguin-frame.is-walking #penguinBase,.penguin-frame.is-walking #waveAnimation,.penguin-frame.is-walking canvas{display:none!important}
 .penguin-frame.is-walking{transform:scaleX(var(--walk-direction,1)) scale(var(--buddy-scale))}
+.penguin-frame.is-facing{transform:scaleX(var(--facing-scale,1)) scale(var(--buddy-scale))}
 .buddy-nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:18px;border-bottom:1px solid #34404d}
 .nav-tab{flex:0 0 auto;background:transparent;border:0;border-radius:7px;padding:9px 12px;color:#aeb8c4;font:11px 'DM Sans';cursor:pointer}
 .nav-tab.active{background:#2c3947;color:#f3ead8}
