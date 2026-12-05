@@ -509,12 +509,13 @@ function throwAimbotAt(projectile){
  launchSnowball(origin,{x:dx/t,y:(dy-.5*gravity*t*t)/t},false);
 }
 function launchSpinBurst(){
- const origin=penguinLaunchOrigin(),count=22;playCombatAnimation('spin');
+ const origin=penguinLaunchOrigin(),count=22;if(!playCombatAnimation('spin'))return false;
  for(let i=0;i<count;i++){const angle=(Math.PI*2*i/count)+(Math.random()-.5)*.055,speed=500+Math.random()*180;launchSnowball(origin,{x:Math.cos(angle)*speed,y:Math.sin(angle)*speed-80},false);}
  if(cursorPoint)for(let i=-1;i<=1;i++){
   const target={x:cursorPoint.x+i*42,y:cursorPoint.y},dx=target.x-origin.x,dy=target.y-origin.y,speed=980,t=Math.max(.18,Math.hypot(dx,dy)/speed);
   launchSnowball(origin,{x:dx/t,y:(dy-.5*440*t*t)/t},false);
  }
+ return true;
 }
 let nextBossShotAt=0,nextBossSpinAt=0,nextBossJumpAt=0,nextBossMoveAt=0,bossMoveMode='run',lastCursorForAim={x:0,y:0};
 function startBossFight(){
@@ -531,7 +532,7 @@ function updateBossDirector(now){
   nextBossMoveAt=now+5200+Math.random()*4200;
  }
  if(now>=nextBossJumpAt){playCombatAnimation('jump');nextBossJumpAt=now+4800+Math.random()*4200;}
- if(now>=nextBossSpinAt){launchSpinBurst();nextBossSpinAt=now+10500+Math.random()*6500;}
+ if(now>=nextBossSpinAt){if(launchSpinBurst())nextBossSpinAt=now+10500+Math.random()*6500;else nextBossSpinAt=now+450;}
  if(now>=nextBossShotAt&&cursorPoint){
   const lead={x:cursorPoint.x+(cursorPoint.x-lastCursorForAim.x)*.18,y:cursorPoint.y+(cursorPoint.y-lastCursorForAim.y)*.18};
   throwSnowballAt(lead,false);nextBossShotAt=now+Math.max(180,snowballFireInterval()*(.72+Math.random()*.42));
