@@ -106,12 +106,10 @@ stage.addEventListener('pointermove',e=>{
 
 const area=$('typingArea');let start=0,chars=0;window.typingBuddyPeak=0;window.typingBuddySamples=[];
 const KEY='typingBuddyEconomyV1';
-const catalog=[{id:'leaf',name:'Tiny leaf',icon:'✿',cost:20,desc:'A little botanical situation.'},{id:'crown',name:'Paper crown',icon:'♛',cost:45,desc:'Clearly in charge.'},{id:'star',name:'Orbiting star',icon:'✦',cost:35,desc:'A small celestial entourage.'},{id:'scarf',name:'Cozy scarf',icon:'〰',cost:55,desc:'For chilly spreadsheets.'},{id:'halo',name:'Golden halo',icon:'◌',cost:80,desc:'Suspiciously well behaved.'},{id:'flower',name:'Daisy',icon:'❀',cost:30,desc:'Spring, apparently.'},{id:'sparkle',name:'Sparkles',icon:'⁕',cost:65,desc:'Unreasonably sparkly.'}];
 let economy={coins:0,lifetimeChars:0,lifetimeMeasuredChars:0,lifetimeActiveMs:0,lifetimeWords:0,keysPressed:0,spacebarPresses:0,backspaces:0,letterCounts:{},owned:[],equipped:null,stockDate:'',stock:[]};try{economy={...economy,...JSON.parse(localStorage.getItem(KEY)||'{}')};}catch{} economy.lifetimeMeasuredChars=Number(economy.lifetimeMeasuredChars)||0;economy.lifetimeActiveMs=Number(economy.lifetimeActiveMs)||0;economy.lifetimeWords=Number(economy.lifetimeWords)||Math.floor((Number(economy.lifetimeChars)||0)/5);economy.keysPressed=Number(economy.keysPressed)||0;economy.spacebarPresses=Number(economy.spacebarPresses)||0;economy.backspaces=Number(economy.backspaces)||0;economy.letterCounts=economy.letterCounts&&typeof economy.letterCounts==='object'?economy.letterCounts:{};
 function saveEconomy(){localStorage.setItem(KEY,JSON.stringify(economy));}
 function lifetimeWpm(){return economy.lifetimeActiveMs>0?Math.round((economy.lifetimeMeasuredChars/5)/(economy.lifetimeActiveMs/60000)):0;}
-function refreshEconomy(){ $('coinBalance').textContent=economy.coins;$('storeCoins').textContent=economy.coins;const words=Math.floor(economy.lifetimeChars/5),progress=words%100;$('goalProgress').textContent=progress+' / 100 words';$('goalFill').style.width=progress+'%';const item=catalog.find(x=>x.id===economy.equipped);$('cosmetic').textContent=item?item.icon:'';$('wpmNumber').textContent=lifetimeWpm();$('dashAverage').innerHTML=lifetimeWpm()+' <i>WPM</i>'; }
-function renderStore(){const today=new Date().toISOString().slice(0,10);if(economy.stockDate!==today||!economy.stock.length){const pool=catalog.slice();economy.stock=[];while(economy.stock.length<4&&pool.length)economy.stock.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0].id);economy.stockDate=today;saveEconomy();}refreshEconomy();$('storeItems').innerHTML=economy.stock.map(id=>{const item=catalog.find(x=>x.id===id),owned=economy.owned.includes(id),equipped=economy.equipped===id;return '<article class="store-item"><div class="item-art">'+item.icon+'</div><div class="item-info"><b>'+item.name+'</b><small>'+item.desc+'</small><span>✦ '+item.cost+'</span></div><button data-buy="'+id+'" '+(!owned&&economy.coins<item.cost?'disabled':'')+'>'+(equipped?'Equipped':owned?'Equip':'Buy')+'</button></article>';}).join('');$('storeItems').querySelectorAll('[data-buy]').forEach(button=>button.addEventListener('click',()=>{const item=catalog.find(x=>x.id===button.dataset.buy);if(economy.owned.includes(item.id))economy.equipped=economy.equipped===item.id?null:item.id;else if(economy.coins>=item.cost){economy.coins-=item.cost;economy.owned.push(item.id);economy.equipped=item.id;}saveEconomy();renderStore();}));}
+function refreshEconomy(){ $('coinBalance').textContent=economy.coins;$('homeCoins').textContent=economy.coins;$('homeWords').textContent=economy.lifetimeWords;$('homeAverage').textContent=lifetimeWpm()+' WPM';const words=Math.floor(economy.lifetimeChars/5),progress=words%100;$('goalProgress').textContent=progress+' / 100 words';$('goalFill').style.width=progress+'%';$('wpmNumber').textContent=lifetimeWpm();$('dashAverage').innerHTML=lifetimeWpm()+' <i>WPM</i>'; }
 function awardTyping(delta){const before=economy.lifetimeChars,oldWords=Math.floor(before/5);economy.lifetimeChars+=delta;const coins=Math.floor(economy.lifetimeChars/10)-Math.floor(before/10);economy.coins+=coins;saveEconomy();refreshEconomy();}
 function insertedText(oldText,newText){let start=0;while(start<oldText.length&&start<newText.length&&oldText[start]===newText[start])start++;let suffix=0;while(suffix<oldText.length-start&&suffix<newText.length-start&&oldText[oldText.length-1-suffix]===newText[newText.length-1-suffix])suffix++;return {at:start,text:newText.slice(start,newText.length-suffix)};}
 let previousAreaValue='';
@@ -125,4 +123,23 @@ area.addEventListener('input',()=>{
 setInterval(()=>{const idleFor=Date.now()-idleSince;if(idleFor>2500){$('liveWpm').textContent='0';}if(manuallySleeping)return;if(idleFor>=60000&&idleStage<2){sleeping=true;idleStage=2;buddy.classList.add('sleeping');frame.classList.remove('is-waving');setMood('sleeping');}else if(idleFor>=30000&&idleStage<1){idleStage=1;if(!sleeping)setMood('sleepy');}},1000);
 $('clearText').addEventListener('click',()=>{area.value='';previousAreaValue='';start=0;chars=0;lastInput=0;idleSince=Date.now();idleStage=0;$('typedChars').textContent='0';$('liveWpm').textContent='0';$('wpmNumber').textContent='0';});
 
-const storeOverlay=$('storeOverlay');$('openStore').addEventListener('click',()=>{renderStore();storeOverlay.hidden=!storeOverlay.hidden;});refreshEconomy();
+document.querySelectorAll('[data-page]').forEach(button=>button.addEventListener('click',()=>{
+ const page=button.dataset.page;
+ document.querySelectorAll('.nav-tab').forEach(tab=>tab.classList.toggle('active',tab.dataset.page===page));
+ document.querySelectorAll('[data-page-content]').forEach(section=>{
+   const active=section.dataset.pageContent===page;
+   section.hidden=!active;
+   section.classList.toggle('active',active);
+ });
+}));
+function showMenuPage(page){
+ document.querySelectorAll('.nav-tab').forEach(tab=>tab.classList.toggle('active',tab.dataset.page===page));
+ document.querySelectorAll('[data-page-content]').forEach(section=>{
+   const active=section.dataset.pageContent===page;
+   section.hidden=!active;
+   section.classList.toggle('active',active);
+ });
+}
+const originalOpenStats=openStats;
+openStats=function(){originalOpenStats();showMenuPage('home');};
+refreshEconomy();
