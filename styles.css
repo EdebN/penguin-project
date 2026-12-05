@@ -270,3 +270,6 @@
 .snowball-item button{border:1px solid #a9d9e9;background:#d8f4fc;color:#17394c;border-radius:6px;padding:6px 8px;font:9px 'DM Sans';cursor:pointer}.snowball-item button:disabled{opacity:.55;cursor:default}
 .shop-note{display:block;margin-top:11px;color:#91b2c3;font-size:9px;line-height:1.5}.snowball-projectile{will-change:left,top,transform}
 @media(max-width:560px){.snowball-shop-grid{grid-template-columns:1fr}.snowball-item{padding:9px}}
+
+.snowball-projectile.is-blue-ice{background:radial-gradient(circle at 28% 22%,#fff 0 20%,#9deaff 24% 62%,#438cb8 72% 100%);border-color:#d6f7ff;box-shadow:0 0 8px #75d9ff99,inset -2px -2px 0 #367fa055}
+.snowball-projectile.has-frost-trail:before{content:"";position:absolute;right:8px;top:3px;width:22px;height:7px;background:linear-gradient(90deg,#dffaffaa,transparent);filter:blur(3px);transform:rotate(-12deg);pointer-events:none}
