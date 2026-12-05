@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
 const buddy=$('buddy'), frame=$('penguinFrame'), stage=$('stage');
 const base=$('penguinBase'), waveImage=$('waveAnimation'), walkImage=$('walkAnimation');
-let sleeping=false, moodTimer=0,lastInput=0,waveTimer=0,walking=false,walkTimer=0,walkFrameTimer=0;
+let sleeping=false, moodTimer=0,lastInput=0,waveTimer=0,walking=false,walkTimer=0,walkFrameTimer=0,walkRaf=0,walkDirection=1,walkPosition=0,walkLastTime=0;
 let idleSince=Date.now(), idleStage=0, manuallySleeping=false;
 const moodLabels={content:'content',happy:'feeling chirpy',focused:'in the zone',sleepy:'getting sleepy',sleeping:'fast asleep'};
 function setMood(m){$('mood').textContent=moodLabels[m]||m;$('moodDot').dataset.mood=m;}
@@ -63,6 +63,7 @@ function wave(){wakeBuddy();stopWalking();clearTimeout(waveTimer);frame.classLis
 document.querySelectorAll('[data-action]').forEach(btn=>btn.addEventListener('click',()=>{
  const a=btn.dataset.action;
  if(a==='wave')wave();
+ if(a==='walk'){if(walking)stopWalking();else{wakeBuddy();startWalking(true);}}
  if(a==='happy'){wave();react('having a good day');}
  if(a==='sleep'){sleeping=true;manuallySleeping=true;buddy.classList.add('sleeping');clearTimeout(waveTimer);frame.classList.remove('is-waving');setMood('sleeping');}
  if(a==='reset'){wakeBuddy();clearTimeout(waveTimer);frame.classList.remove('is-waving');setMood('content');}
@@ -187,10 +188,35 @@ for(const [id,key] of Object.entries({soundEnabled:'sound',reducedMotion:'reduce
 $('exportData').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({version:2,economy,appState},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='typing-buddy-backup-'+localDay()+'.json';a.click();URL.revokeObjectURL(url);$('dataMessage').textContent='Backup exported.';});
 $('importData').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!data.economy||!data.appState)throw new Error('This is not a Typing Buddy backup.');economy={...economy,...data.economy};appState={...appState,...data.appState};saveEconomy();saveApp();applySettings();refreshEconomy();renderDaily();renderProgress();renderInsights();$('dataMessage').textContent='Backup imported.';}catch(err){$('dataMessage').textContent=err.message||'Could not import that backup.';}e.target.value='';});
 $('resetData').addEventListener('click',()=>{if(confirm('Reset all Typing Buddy preview data, including coins and achievements? Export a backup first if you want to keep it.')){localStorage.removeItem(KEY);localStorage.removeItem(APP_KEY);location.reload();}});
-function stopWalking(){if(!walking)return;walking=false;clearInterval(walkFrameTimer);frame.classList.remove('is-walking');}
-function startWalking(){if(appState.settings.reducedMotion||appState.settings.quietMode||walking||sleeping||frame.classList.contains('is-waving')||document.hidden||Date.now()-lastInput<8000)return;const box=stage.getBoundingClientRect(),r=buddy.getBoundingClientRect();if(box.width<250)return;const from=r.left-box.left+r.width/2,to=Math.max(95,Math.min(box.width-95,from+(Math.random()<.5?-1:1)*(90+Math.random()*140)));if(Math.abs(to-from)<40)return;walking=true;frame.classList.add('is-walking');frame.style.setProperty('--walk-direction',to<from?1:-1);let n=0;walkImage.src=walkFrames[0];clearInterval(walkFrameTimer);walkFrameTimer=setInterval(()=>{n=(n+1)%walkFrames.length;walkImage.src=walkFrames[n];},115);const start=performance.now(),duration=Math.abs(to-from)/65*1000;function move(now){if(!walking)return;const p=Math.min(1,(now-start)/duration),e=p*p*(3-2*p);buddy.style.left=(from+(to-from)*e)+'px';buddy.style.top='47%';buddy.style.transform='translate(-50%,-50%)';if(p<1)requestAnimationFrame(move);else stopWalking();}requestAnimationFrame(move);}
-function scheduleWalk(){clearTimeout(walkTimer);if(!appState.settings.reducedMotion&&!appState.settings.quietMode)walkTimer=setTimeout(()=>{startWalking();scheduleWalk();},14000+Math.random()*12000);}
-stage.addEventListener('pointerdown',stopWalking);document.addEventListener('visibilitychange',()=>{if(document.hidden)stopWalking();else scheduleWalk();});document.addEventListener('keydown',stopWalking,{passive:true});
+function updateWalkControl(){const button=document.querySelector('[data-action="walk"]');if(!button)return;button.textContent=walking?'Stop walking':'Walk';button.setAttribute('aria-pressed',String(walking));button.classList.toggle('active',walking);}
+function stopWalking(){if(!walking)return;walking=false;clearInterval(walkFrameTimer);cancelAnimationFrame(walkRaf);walkRaf=0;walkLastTime=0;frame.classList.remove('is-walking');updateWalkControl();}
+function startWalking(manual=false){
+ if(appState.settings.reducedMotion||appState.settings.quietMode||walking||sleeping||frame.classList.contains('is-waving')||document.hidden)return;
+ const box=stage.getBoundingClientRect(),r=buddy.getBoundingClientRect();
+ if(box.width<250)return;
+ const min=95,max=box.width-95;
+ walkPosition=Math.max(min,Math.min(max,r.left-box.left+r.width/2));
+ walkDirection=walkPosition>=(min+max)/2?-1:1;
+ walking=true;frame.classList.add('is-walking');
+ let n=0;walkImage.src=walkFrames[0];clearInterval(walkFrameTimer);
+ walkFrameTimer=setInterval(()=>{n=(n+1)%walkFrames.length;walkImage.src=walkFrames[n];},115);
+ updateWalkControl();
+ function move(now){
+  if(!walking)return;
+  if(!walkLastTime)walkLastTime=now;
+  const dt=Math.min((now-walkLastTime)/1000,.05);walkLastTime=now;
+  const bounds=stage.clientWidth-95;
+  walkPosition+=walkDirection*65*dt;
+  if(walkPosition>=bounds){walkPosition=bounds;walkDirection=-1;}
+  if(walkPosition<=95){walkPosition=95;walkDirection=1;}
+  buddy.style.left=walkPosition+'px';buddy.style.top='47%';buddy.style.transform='translate(-50%,-50%)';
+  frame.style.setProperty('--walk-direction',walkDirection<0?1:-1);
+  walkRaf=requestAnimationFrame(move);
+ }
+ walkRaf=requestAnimationFrame(move);
+}
+function scheduleWalk(){clearTimeout(walkTimer);if(!appState.settings.reducedMotion&&!appState.settings.quietMode)walkTimer=setTimeout(()=>{if(!walking)startWalking();scheduleWalk();},14000+Math.random()*12000);}
+stage.addEventListener('pointerdown',stopWalking);document.addEventListener('visibilitychange',()=>{if(document.hidden)stopWalking();else scheduleWalk();});
 area.addEventListener('input',()=>{const now=Date.now(),len=area.value.length,delta=Math.max(0,len-appLastLength),elapsed=appLastInput&&now-appLastInput<2500?now-appLastInput:0;appLastLength=len;appLastInput=now;if(!appLastInput||now-appLastInput>5*60*1000){appState.sessions++;appState.lastSessionDate=localDay();}if(delta){recordHistory(delta,elapsed);if(appState.daily.id==='minutes'&&!appState.daily.claimed)appState.daily.activeMs=(appState.daily.activeMs||0)+elapsed;updateDaily();}renderInsights();checkAchievements();});
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.page==='insights')renderInsights();if(b.dataset.page==='progress')renderProgress();if(b.dataset.page==='home')renderDaily();}));
 const priorOpenStats=openStats;openStats=function(){priorOpenStats();renderDaily();renderProgress();renderInsights();};
