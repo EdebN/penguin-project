@@ -199,3 +199,23 @@
 .penguin-frame.is-reentering #penguinBase,.penguin-frame.is-reentering #waveAnimation,.penguin-frame.is-reentering #walkAnimation,.penguin-frame.is-reentering canvas{display:none!important}
 @keyframes buddy-dive{0%{transform:translateY(0);opacity:1}75%{opacity:1}100%{transform:translateY(0);opacity:0}}
 @keyframes buddy-reenter{0%{transform:translateY(0);opacity:0}65%{opacity:1}100%{transform:translateY(0);opacity:1}}
+
+/* Editable Home dashboard widgets */
+.home-widget-toolbar{display:flex;align-items:center;justify-content:space-between;margin:21px 0 9px}
+.home-widget-toolbar button{border:1px solid #52788b;background:#244257;color:#dff7ff;border-radius:7px;padding:7px 10px;font:10px 'DM Mono';cursor:pointer}
+.home-widgets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.home-widget{display:flex;flex-direction:column;gap:7px;min-width:0;padding:12px;background:#102a3b99;border:1px solid #52788b66;border-radius:9px}
+.home-widget small{font:8px 'DM Mono';letter-spacing:.07em;color:#91b6c8}
+.home-widget b{font:18px 'DM Mono';color:#e1f7ff;overflow-wrap:anywhere}
+.home-widget-editor{margin:0 0 16px;padding:13px;background:#102332;border:1px solid #42677d;border-radius:9px}
+.home-widget-editor[hidden]{display:none}
+.home-widget-editor>b{display:block;font-size:11px;margin-bottom:10px}
+.home-widget-editor>div{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.home-widget-editor label{display:flex;align-items:center;gap:7px;font-size:10px;color:#c2dbe7}
+.home-widget-editor input{accent-color:#b9e8f7}
+.home-widget-editor>small,.empty-widgets{display:block;color:#91b1c2;font-size:9px;margin-top:10px}
+.setting-column{align-items:stretch;flex-direction:column;gap:9px}
+.setting-row select,.setting-row input[type=text]{max-width:190px;background:#102a3b;border:1px solid #42677d;color:#e3f8ff;border-radius:7px;padding:8px;font:11px 'DM Sans'}
+.setting-row select{cursor:pointer}
+.penguin-frame.is-reading img#waveAnimation{display:none!important}
+@media(max-width:560px){.home-widgets{grid-template-columns:1fr 1fr}.home-widget b{font-size:15px}}
