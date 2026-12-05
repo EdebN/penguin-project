@@ -344,7 +344,7 @@ function playCombatAnimation(kind){
  return true;
 }
 function attemptDefence(projectile){
- if(projectile.defenceAttempted)return;
+ if(projectile.defenceAttempted||Date.now()<combatCooldownUntil)return;
  projectile.defenceAttempted=true;
  if(Math.random()>=.5)return;
  if(Math.random()<.55)playCombatAnimation('jump');else playCombatAnimation('spin');
