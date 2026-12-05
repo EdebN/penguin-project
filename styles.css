@@ -284,3 +284,14 @@
 .penguin-frame.is-spinning{transform:scale(var(--buddy-scale))}
 .penguin-frame.is-running #walkAnimation{image-rendering:pixelated}
 .actions button.active{border-color:#b8d9e5;background:#314b59;color:#f0fbff}
+
+
+/* Boss fight dodge streak display. */
+.dodge-hud{position:absolute;z-index:40;left:16px;top:16px;display:flex;align-items:center;gap:8px;padding:8px 11px;border:1px solid #8bb9ca88;border-radius:9px;background:#102a3be8;color:#e8f8ff;font:10px 'DM Mono';opacity:0;transform:translateY(-5px);transition:opacity .18s,transform .18s;pointer-events:none}
+.dodge-hud.show{opacity:1;transform:translateY(0)}
+.dodge-hud .dodge-label{font-size:8px;letter-spacing:.12em;color:#9fc7d8}
+.dodge-hud>b{font-size:16px;color:#fff}
+.dodge-hud>span:nth-of-type(2){color:#f0d69a;font-weight:700}
+.dodge-hud small{color:#b5d5e3;font-size:9px}
+.dodge-hud small b{color:#f5d99a}
+.dodge-hud.is-hot{border-color:#f2d28b;box-shadow:0 0 18px #f2d28b33}
