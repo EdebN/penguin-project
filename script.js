@@ -280,7 +280,7 @@ async function toggleReading(){
   else playReadingDirection(1);
  }catch(error){console.error('Reading animation:',error);setMood('content');}
 }
-function playDive(){
+function playDive(forFood=false){
  if(diving||readingState!=='stowed')return;
  wakeBuddy();stopWalking();clearTimeout(waveTimer);frame.classList.remove('is-waving','is-facing');
  diving=true;frame.classList.add('is-diving');setMood('content');
@@ -289,7 +289,10 @@ function playDive(){
  clearTimeout(diveTimer);
  diveTimer=setTimeout(()=>{
   clearInterval(diveFrameTimer);frame.classList.remove('is-diving');frame.classList.add('is-reentering');
-  diveTimer=setTimeout(()=>{frame.classList.remove('is-reentering');diving=false;showFrame(gazeAsset());setMood('content');},1800);
+  diveTimer=setTimeout(()=>{
+   frame.classList.remove('is-reentering');diving=false;showFrame(gazeAsset());setMood('content');
+   if(forFood)changeNeeds({hunger:76,happiness:5});
+  },1800);
  },920);
 }
 function updateWalkControl(){const button=document.querySelector('[data-action="walk"]');if(!button)return;button.textContent=walking?'Stop walking':'Walk';button.setAttribute('aria-pressed',String(walking));button.classList.toggle('active',walking);}
@@ -330,17 +333,12 @@ applySettings();renderDaily();renderProgress();renderInsights();renderHomeWidget
 
 // Penguin needs and autonomous behaviour director.
 const NEED_DEFINITIONS=[
- {id:'rest',label:'Rest',icon:'☾',decay:2.0},
- {id:'hunger',label:'Hunger',icon:'🐟',decay:1.35},
- {id:'happiness',label:'Happiness',icon:'♡',decay:0.55},
- {id:'curiosity',label:'Curiosity',icon:'✧',decay:0.8},
- {id:'social',label:'Social',icon:'♡',decay:0.65},
- {id:'play',label:'Play',icon:'✦',decay:1.0},
- {id:'comfort',label:'Comfort',icon:'⌂',decay:0.35},
- {id:'cleanliness',label:'Cleanliness',icon:'❋',decay:0.4}
+ {id:'rest',decay:3.2},{id:'hunger',decay:1.4},{id:'happiness',decay:0.45},
+ {id:'curiosity',decay:0.65},{id:'social',decay:0.5},{id:'play',decay:0.85},{id:'comfort',decay:0.12}
 ];
-const NEED_DEFAULTS={rest:88,hunger:82,happiness:78,curiosity:68,social:72,play:75,comfort:82,cleanliness:90};
+const NEED_DEFAULTS={rest:88,hunger:82,happiness:78,curiosity:68,social:72,play:75,comfort:82};
 appState.needs={...NEED_DEFAULTS,...(appState.needs||{})};
+delete appState.needs.cleanliness;
 appState.needsUpdatedAt=Number(appState.needsUpdatedAt)||Date.now();
 appState.settings.autoBehaviour=appState.settings.autoBehaviour!==false;
 appState.settings.needsEnabled=appState.settings.needsEnabled!==false;
@@ -355,7 +353,9 @@ function applyNeedElapsed(now=Date.now()){
  if(appState.settings.needsEnabled&&elapsed>0){
   const hours=elapsed/3600000;
   for(const def of NEED_DEFINITIONS){
-   const change=def.id==='rest'&&sleeping?8*hours:-def.decay*hours;
+   let change=-def.decay*hours;
+   if(def.id==='rest'&&sleeping)change=35*hours;
+   if(def.id==='comfort'&&sleeping)change=1.5*hours;
    appState.needs[def.id]=clampNeed(appState.needs[def.id]+change);
   }
  }
@@ -363,35 +363,11 @@ function applyNeedElapsed(now=Date.now()){
 }
 function changeNeeds(changes){
  applyNeedElapsed();
- for(const [key,delta] of Object.entries(changes))appState.needs[key]=clampNeed((appState.needs[key]??50)+delta);
- appState.needsUpdatedAt=Date.now();saveApp();renderNeeds();
+ for(const [key,delta] of Object.entries(changes)){
+  if(Object.hasOwn(appState.needs,key))appState.needs[key]=clampNeed(appState.needs[key]+delta);
+ }
+ appState.needsUpdatedAt=Date.now();saveApp();
 }
-function needMood(){
- const n=appState.needs;
- if(n.rest<18)return 'exhausted';
- if(n.hunger<18)return 'hungry';
- if(n.social<18)return 'lonely';
- if(n.play<15)return 'bored';
- if(n.cleanliness<15||n.comfort<15)return 'uncomfortable';
- if(n.happiness>82&&n.play>65)return 'delighted';
- if(n.curiosity>85)return 'curious';
- return 'content';
-}
-function renderNeeds(){
- const grid=$('needsGrid');if(!grid)return;
- const labels={rest:'Rest',hunger:'Hunger',happiness:'Happiness',curiosity:'Curiosity',social:'Social',play:'Play',comfort:'Comfort',cleanliness:'Cleanliness'};
- grid.innerHTML=NEED_DEFINITIONS.map(d=>{const value=clampNeed(appState.needs[d.id]);const low=value<25?' low':value<45?' mid':'';return '<article class="need-item'+low+'"><div><span>'+d.icon+'</span><b>'+d.label+'</b><strong>'+value+'%</strong></div><div class="need-track"><i style="width:'+value+'%"></i></div></article>';}).join('');
- const mood=needMood();$('needsMood').textContent=mood.charAt(0).toUpperCase()+mood.slice(1);
- if(!sleeping&&!dancing&&readingState==='stowed'&&!diving){if(mood==='exhausted')setMood('sleepy');else if(mood==='hungry'||mood==='lonely'||mood==='bored'||mood==='uncomfortable')setMood(mood);else if(mood==='delighted')setMood('happy');}
-}
-function performNeedAction(action){
- wakeBuddy();stopWalking();
- if(action==='feed'){changeNeeds({hunger:34,happiness:5,comfort:2});react('having a good day');}
- if(action==='play'){changeNeeds({play:30,happiness:13,social:7,rest:-8});playDance(true);}
- if(action==='pet'){changeNeeds({social:24,happiness:11,comfort:5});wave();}
- if(action==='groom'){changeNeeds({cleanliness:38,comfort:7,happiness:3});setMood('content');}
-}
-document.querySelectorAll('[data-need-action]').forEach(button=>button.addEventListener('click',()=>performNeedAction(button.dataset.needAction)));
 function playDance(manual=false){
  if(dancing||diving||readingState!=='stowed'||sleeping||walking||frame.classList.contains('is-waving'))return;
  if(!manual&&(!appState.settings.autoBehaviour||!appState.settings.autoDance||appState.settings.quietMode||appState.settings.reducedMotion))return;
@@ -400,28 +376,36 @@ function playDance(manual=false){
  clearInterval(danceFrameTimer);
  danceFrameTimer=setInterval(()=>{frameIndex=(frameIndex+1)%danceFrames.length;img.src=danceFrames[frameIndex];},115);
  clearTimeout(danceTimer);
- danceTimer=setTimeout(()=>{clearInterval(danceFrameTimer);frame.classList.remove('is-dancing');dancing=false;showFrame(gazeAsset());if(!sleeping)setMood('content');},danceFrames.length*115*cycles);
+ danceTimer=setTimeout(()=>{
+  clearInterval(danceFrameTimer);frame.classList.remove('is-dancing');dancing=false;showFrame(gazeAsset());
+  if(!sleeping){setMood('content');changeNeeds({play:24,happiness:9,social:2});}
+ },danceFrames.length*115*cycles);
 }
 function behaviourDirector(){
- const now=Date.now();applyNeedElapsed(now);
- if(appState.settings.needsEnabled&&appState.needs.rest<10&&!manuallySleeping&&!diving&&readingState==='stowed'&&!dancing){
-  sleeping=true;buddy.classList.add('sleeping');stopWalking();setMood('sleeping');
- }else if(sleeping&&!manuallySleeping&&appState.needs.rest>72){wakeBuddy();setMood('content');}
- if(appState.settings.autoBehaviour&&!appState.settings.quietMode&&!appState.settings.reducedMotion&&!document.hidden&&!sleeping&&!walking&&!dancing&&!diving&&readingState==='stowed'&&!frame.classList.contains('is-waving')){
+ const now=Date.now();applyNeedElapsed();
+ const n=appState.needs;
+ const canAct=appState.settings.autoBehaviour&&!appState.settings.quietMode&&!appState.settings.reducedMotion&&!document.hidden&&!sleeping&&!walking&&!dancing&&!diving&&readingState==='stowed'&&!frame.classList.contains('is-waving');
+ if(appState.settings.needsEnabled&&!manuallySleeping&&!diving&&readingState==='stowed'&&!dancing){
+  if(n.rest<12&&!sleeping){sleeping=true;buddy.classList.add('sleeping');stopWalking();setMood('sleeping');}
+  else if(sleeping&&n.rest>78){wakeBuddy();setMood('content');}
+ }
+ if(canAct&&appState.settings.needsEnabled&&n.hunger<32){
+  lastAutonomousAction=now;playDive(true);
+ }else if(canAct){
   const frequency=appState.settings.behaviourFrequency/100;
-  const cooldown=90000+(1-frequency)*180000;
-  if(now-lastAutonomousAction>cooldown&&Math.random()<(0.12+frequency*.3)){
+  const cooldown=100000+(1-frequency)*220000;
+  if(now-lastAutonomousAction>cooldown&&Math.random()<(0.14+frequency*.28)){
    lastAutonomousAction=now;
-   const n=appState.needs;
-   if(n.hunger<28){setMood('hungry');}
-   else if(n.social<24&&Math.random()<.45){wave();}
-   else if(n.play<22){setMood('bored');}
-   else if(n.curiosity>70&&Math.random()<.55){gaze={x:Math.random()<.5?-1:1,y:Math.random()<.5?-1:1};}
-   else if(n.happiness>82&&n.play>65&&appState.settings.autoDance){playDance(false);}
-   else if(Math.random()<.3)startWalking();
+   if(n.play<30&&n.rest>30&&appState.settings.autoDance){playDance(false);}
+   else if(n.social<30){wave();setTimeout(()=>changeNeeds({social:18,happiness:3}),2700);}
+   else if(n.curiosity<35){gaze={x:Math.random()<.5?-1:1,y:Math.random()<.5?-1:1};showFrame(gazeAsset());changeNeeds({curiosity:18,happiness:2});}
+   else if(n.happiness>78&&n.play>55&&appState.settings.autoDance&&Math.random()<.45){playDance(false);}
+   else if(n.comfort<45&&Math.random()<.5){changeNeeds({comfort:12,happiness:2});setMood('content');}
+   else if(Math.random()<.35){startWalking();changeNeeds({curiosity:5,play:4});}
+   else{gaze={x:Math.random()<.5?-1:1,y:Math.random()<.5?-1:1};showFrame(gazeAsset());changeNeeds({curiosity:8});}
   }
  }
- renderNeeds();renderHomeWidgets();renderOverhead();saveApp();
+ renderHomeWidgets();renderOverhead();saveApp();
 }
 function applyBehaviourSettings(){
  $('autoBehaviour').checked=!!appState.settings.autoBehaviour;
@@ -434,5 +418,5 @@ for(const [id,key] of Object.entries({autoBehaviour:'autoBehaviour',needsEnabled
  $(id).addEventListener('change',e=>{appState.settings[key]=e.target.checked;appState.needsUpdatedAt=Date.now();saveApp();applyBehaviourSettings();});
 }
 $('behaviourFrequency').addEventListener('input',e=>{appState.settings.behaviourFrequency=Number(e.target.value);$('behaviourFrequencyValue').textContent=e.target.value+'%';saveApp();});
-applyNeedElapsed();applyBehaviourSettings();renderNeeds();
+applyNeedElapsed();applyBehaviourSettings();
 setInterval(behaviourDirector,15000);
