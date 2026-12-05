@@ -66,7 +66,7 @@ function wave(){if(diving||readingState!=='stowed')return;wakeBuddy();stopWalkin
 document.querySelectorAll('[data-action]').forEach(btn=>btn.addEventListener('click',()=>{
  const a=btn.dataset.action;
  if(a==='wave')wave();
- if(a==='annoy'){wakeBuddy();addSnowballAnger(60000);setMood('annoyed');}
+ if(a==='annoy'){wakeBuddy();addSnowballAnger(60000);setMood('annoyed');throwSnowballAt(cursorPoint||{x:stage.clientWidth*.78,y:stage.clientHeight*.42},false);}
  if(a==='dance')playDance(true);
  if(a==='read')toggleReading();
  if(a==='dive')playDive();
