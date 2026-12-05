@@ -2,6 +2,7 @@ const $=id=>document.getElementById(id);
 const buddy=$('buddy'), frame=$('penguinFrame'), stage=$('stage');
 const base=$('penguinBase'), waveImage=$('waveAnimation'), walkImage=$('walkAnimation'), diveImage=$('diveAnimation'), reenterImage=$('reenterAnimation');
 let sleeping=false, moodTimer=0,lastInput=0,waveTimer=0,walking=false,walkTimer=0,walkFrameTimer=0,walkRaf=0,walkDirection=1,walkPosition=0,walkLastTime=0,diveTimer=0,diveFrameTimer=0,diving=false;
+let readingState='stowed',readingFrames=[],readingDurations=[],readingIndex=0,readingTimer=0,readingToken=0;
 let idleSince=Date.now(), idleStage=0, manuallySleeping=false;
 const moodLabels={content:'content',happy:'feeling chirpy',focused:'in the zone',sleepy:'getting sleepy',sleeping:'fast asleep'};
 function setMood(m){$('mood').textContent=moodLabels[m]||m;$('moodDot').dataset.mood=m;}
@@ -41,6 +42,7 @@ function showFrame(src){
 }
 function render(now){
   requestAnimationFrame(render);
+  if(readingState!=='stowed')return;
   if(now>nextBlink&&now>blinkUntil&&!sleeping){
     blinkStarted=now;blinkUntil=now+350;
     nextBlink=now+2600+Math.random()*2500;
@@ -57,13 +59,14 @@ function render(now){
 requestAnimationFrame(render);
 
 $('scale').addEventListener('input',e=>{$('scaleValue').value=e.target.value+'%';buddy.style.setProperty('--buddy-scale',e.target.value/100);});
-$('showWpm').addEventListener('change',e=>$('wpmCard').hidden=!e.target.checked);
+$('showWpm').addEventListener('change',e=>{if(typeof appState!=='undefined'){appState.settings.overheadDisplay=e.target.checked?'wpm':'off';saveApp();applySettings();}else $('wpmCard').hidden=!e.target.checked;});
 function react(label){if(typeof appState!=='undefined'&&appState.settings.quietMode)return;const m=label==='typing away…'?'focused':label==='hello there'||label==='having a good day'?'happy':label==='quietly waiting'?'sleepy':'content';setMood(m);clearTimeout(moodTimer);moodTimer=setTimeout(()=>{if(!sleeping)setMood(lastInput&&Date.now()-lastInput<2500?'focused':'content');},2200);}
 function wakeBuddy(){sleeping=false;manuallySleeping=false;idleSince=Date.now();idleStage=0;buddy.classList.remove('sleeping');}
-function wave(){if(diving)return;wakeBuddy();stopWalking();clearTimeout(waveTimer);frame.classList.add('is-waving');react('hello there');playTone(620,.08);waveTimer=setTimeout(()=>frame.classList.remove('is-waving'),2600);}
+function wave(){if(diving||readingState!=='stowed')return;wakeBuddy();stopWalking();clearTimeout(waveTimer);frame.classList.add('is-waving');react('hello there');playTone(620,.08);waveTimer=setTimeout(()=>frame.classList.remove('is-waving'),2600);}
 document.querySelectorAll('[data-action]').forEach(btn=>btn.addEventListener('click',()=>{
  const a=btn.dataset.action;
  if(a==='wave')wave();
+ if(a==='read')toggleReading();
  if(a==='dive')playDive();
  if(a==='walk'){if(walking)stopWalking();else{wakeBuddy();startWalking(true);}}
  if(a==='happy'){wave();react('having a good day');}
@@ -113,7 +116,7 @@ const KEY='typingBuddyEconomyV1';
 let economy={coins:0,lifetimeChars:0,lifetimeMeasuredChars:0,lifetimeActiveMs:0,lifetimeWords:0,keysPressed:0,spacebarPresses:0,backspaces:0,letterCounts:{},owned:[],equipped:null,stockDate:'',stock:[]};try{economy={...economy,...JSON.parse(localStorage.getItem(KEY)||'{}')};}catch{} economy.lifetimeMeasuredChars=Number(economy.lifetimeMeasuredChars)||0;economy.lifetimeActiveMs=Number(economy.lifetimeActiveMs)||0;economy.lifetimeWords=Number(economy.lifetimeWords)||Math.floor((Number(economy.lifetimeChars)||0)/5);economy.keysPressed=Number(economy.keysPressed)||0;economy.spacebarPresses=Number(economy.spacebarPresses)||0;economy.backspaces=Number(economy.backspaces)||0;economy.letterCounts=economy.letterCounts&&typeof economy.letterCounts==='object'?economy.letterCounts:{};
 function saveEconomy(){localStorage.setItem(KEY,JSON.stringify(economy));}
 function lifetimeWpm(){return economy.lifetimeActiveMs>0?Math.round((economy.lifetimeMeasuredChars/5)/(economy.lifetimeActiveMs/60000)):0;}
-function refreshEconomy(){ $('coinBalance').textContent=economy.coins;$('homeCoins').textContent=economy.coins;$('homeWords').textContent=economy.lifetimeWords;$('homeAverage').textContent=lifetimeWpm()+' WPM';const words=Math.floor(economy.lifetimeChars/5),progress=words%100;$('goalProgress').textContent=progress+' / 100 words';$('goalFill').style.width=progress+'%';$('wpmNumber').textContent=lifetimeWpm();$('dashAverage').innerHTML=lifetimeWpm()+' <i>WPM</i>'; }
+function refreshEconomy(){ $('coinBalance').textContent=economy.coins;const words=Math.floor(economy.lifetimeChars/5),progress=words%100;$('goalProgress').textContent=progress+' / 100 words';$('goalFill').style.width=progress+'%';$('wpmNumber').textContent=lifetimeWpm();$('dashAverage').innerHTML=lifetimeWpm()+' <i>WPM</i>'; }
 function awardTyping(delta){const before=economy.lifetimeChars;economy.lifetimeChars+=delta;const coins=Math.floor(economy.lifetimeChars/10)-Math.floor(before/10);economy.coins+=coins;addXp(delta);saveEconomy();refreshEconomy();}
 function insertedText(oldText,newText){let start=0;while(start<oldText.length&&start<newText.length&&oldText[start]===newText[start])start++;let suffix=0;while(suffix<oldText.length-start&&suffix<newText.length-start&&oldText[oldText.length-1-suffix]===newText[newText.length-1-suffix])suffix++;return {at:start,text:newText.slice(start,newText.length-suffix)};}
 let previousAreaValue='';
@@ -124,7 +127,7 @@ area.addEventListener('input',()=>{
  const elapsed=Math.max((now-start)/60000,1/60),wpm=Math.round((chars/5)/elapsed);
  $('liveWpm').textContent=wpm;window.typingBuddyPeak=Math.max(window.typingBuddyPeak,wpm);if(!window.typingBuddySamples.length||now-(window.typingBuddyLastSample||0)>1000){window.typingBuddySamples.push(wpm);window.typingBuddySamples=window.typingBuddySamples.slice(-30);window.typingBuddyLastSample=now;}react('typing away…');
 });
-setInterval(()=>{const idleFor=Date.now()-idleSince;if(idleFor>2500){$('liveWpm').textContent='0';}if(manuallySleeping)return;if(idleFor>=60000&&idleStage<2){sleeping=true;idleStage=2;buddy.classList.add('sleeping');frame.classList.remove('is-waving');setMood('sleeping');}else if(idleFor>=30000&&idleStage<1){idleStage=1;if(!sleeping)setMood('sleepy');}},1000);
+setInterval(()=>{const now=Date.now(),idleFor=now-idleSince;if(sessionActive&&sessionLastInput&&now-sessionLastInput>=(Number(appState.settings.sessionTimeoutSec)||60)*1000)endTypingSession();if(idleFor>2500){$('liveWpm').textContent='0';renderOverhead();}if(manuallySleeping)return;if(idleFor>=60000&&idleStage<2){sleeping=true;idleStage=2;buddy.classList.add('sleeping');frame.classList.remove('is-waving');setMood('sleeping');}else if(idleFor>=30000&&idleStage<1){idleStage=1;if(!sleeping)setMood('sleepy');}},1000);
 $('clearText').addEventListener('click',()=>{area.value='';previousAreaValue='';start=0;chars=0;lastInput=0;idleSince=Date.now();idleStage=0;$('typedChars').textContent='0';$('liveWpm').textContent='0';$('wpmNumber').textContent='0';});
 
 document.querySelectorAll('[data-page]').forEach(button=>button.addEventListener('click',()=>{
@@ -155,8 +158,43 @@ refreshEconomy();
 const APP_KEY='typingBuddyCompanionV2';
 const loadApp=()=>{try{return JSON.parse(localStorage.getItem(APP_KEY)||'{}')}catch{return {}}};
 const priorApp=loadApp();
-let appState={xp:Number(priorApp.xp)||0,sessions:Number(priorApp.sessions)||0,history:Array.isArray(priorApp.history)?priorApp.history:[],settings:{sound:false,reducedMotion:false,highContrast:false,largeText:false,quietMode:false,...(priorApp.settings||{})},achievements:priorApp.achievements||{},daily:priorApp.daily||{}};
-let appLastInput=0,appLastLength=0;
+let appState={xp:Number(priorApp.xp)||0,sessions:Number(priorApp.sessions)||0,history:Array.isArray(priorApp.history)?priorApp.history:[],settings:{sound:false,reducedMotion:false,highContrast:false,largeText:false,quietMode:false,sessionTimeoutSec:60,overheadDisplay:'wpm',overheadLabel:'',homeWidgets:['words','average','coins','sessions'],...(priorApp.settings||{})},achievements:priorApp.achievements||{},daily:priorApp.daily||{}};
+if(!Array.isArray(appState.settings.homeWidgets))appState.settings.homeWidgets=['words','average','coins','sessions'];
+let appLastInput=0,appLastLength=0,sessionActive=false,sessionLastInput=0;
+const HOME_WIDGETS=[
+ {id:'words',label:'Lifetime words',value:()=>economy.lifetimeWords},
+ {id:'average',label:'Average speed',value:()=>lifetimeWpm()+' WPM'},
+ {id:'peak',label:'Session peak',value:()=>window.typingBuddyPeak+' WPM'},
+ {id:'coins',label:'Coins',value:()=> '✦ '+economy.coins},
+ {id:'sessions',label:'Sessions',value:()=>appState.sessions},
+ {id:'active',label:'Active typing time',value:()=>{const m=Math.floor(economy.lifetimeActiveMs/60000);return m<60?m+' min':Math.floor(m/60)+'h '+m%60+'m';}},
+ {id:'accuracy',label:'Estimated accuracy',value:()=>Math.max(0,Math.round((1-economy.backspaces/Math.max(1,economy.keysPressed))*100))+'%'}
+];
+function renderHomeWidgets(){
+ const chosen=appState.settings.homeWidgets.filter(id=>HOME_WIDGETS.some(w=>w.id===id));
+ $('homeWidgets').innerHTML=chosen.map(id=>{const w=HOME_WIDGETS.find(x=>x.id===id);return '<article class="home-widget"><small>'+w.label.toUpperCase()+'</small><b>'+w.value()+'</b></article>';}).join('')||'<p class="empty-widgets">No widgets selected. Edit widgets to add some.</p>';
+ $('homeWidgetChoices').innerHTML=HOME_WIDGETS.map(w=>'<label><input type="checkbox" data-home-widget="'+w.id+'" '+(chosen.includes(w.id)?'checked':'')+'> '+w.label+'</label>').join('');
+}
+$('editHomeWidgets').addEventListener('click',()=>{const panel=$('homeWidgetEditor'),open=panel.hidden;panel.hidden=!open;$('editHomeWidgets').setAttribute('aria-expanded',String(open));});
+$('homeWidgetChoices').addEventListener('change',e=>{const id=e.target.dataset.homeWidget;if(!id)return;const set=new Set(appState.settings.homeWidgets);if(e.target.checked)set.add(id);else set.delete(id);appState.settings.homeWidgets=HOME_WIDGETS.map(w=>w.id).filter(k=>set.has(k));saveApp();renderHomeWidgets();});
+function renderOverhead(){
+ const mode=appState.settings.overheadDisplay||'wpm',label=(appState.settings.overheadLabel||'').trim();
+ const values={wpm:$('liveWpm').textContent,average:lifetimeWpm(),peak:window.typingBuddyPeak||0,coins:economy.coins,mood:$('mood').textContent,status:sessionActive?'typing':'taking a break'};
+ const defaults={wpm:'WPM',average:'AVG WPM',peak:'PEAK WPM',coins:'COINS',mood:'MOOD',status:'STATUS'};
+ $('wpmCard').hidden=mode==='off';
+ if(mode!=='off'){$('wpmNumber').textContent=values[mode]??0;$('wpmCard').querySelector('span').textContent=label||defaults[mode]||'WPM';}
+ $('showWpm').checked=mode!=='off';
+}
+function endTypingSession(){
+ if(!sessionActive)return;
+ sessionActive=false;sessionLastInput=0;saveApp();renderHomeWidgets();renderInsights();renderOverhead();
+}
+function beginOrContinueSession(now){
+ const timeout=(Number(appState.settings.sessionTimeoutSec)||60)*1000;
+ if(sessionActive&&sessionLastInput&&now-sessionLastInput>=timeout)endTypingSession();
+ if(!sessionActive){appState.sessions++;appState.lastSessionDate=localDay();sessionActive=true;}
+ sessionLastInput=now;saveApp();
+}
 const localDay=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
 const challenges=[
  {id:'words',title:'A few good paragraphs',description:'Type 100 words today.',target:100,unit:'words',xp:30,coins:15},
@@ -185,13 +223,64 @@ function checkAchievements(){let changed=false;for(const [id,, ,test] of achieve
 function renderInsights(){const keyTotal=Math.max(1,economy.keysPressed),accuracy=Math.max(0,Math.round((1-economy.backspaces/keyTotal)*100));$('insightAccuracy').textContent=accuracy+'%';$('dashAccuracy').textContent=accuracy+'%';$('insightSession').textContent=(appState.sessions?Math.round(economy.lifetimeActiveMs/60000/appState.sessions):0)+' min';const letters=Object.entries(economy.letterCounts).sort((a,b)=>b[1]-a[1]);$('insightLetter').textContent=letters[0]?letters[0][0].toUpperCase():'—';const samples=window.typingBuddySamples||[];if(samples.length>2){const avg=samples.reduce((a,b)=>a+b,0)/samples.length,sd=Math.sqrt(samples.reduce((a,b)=>a+(b-avg)**2,0)/samples.length);$('insightConsistency').textContent=sd<6?'Steady':sd<13?'Variable':'Still finding a rhythm';}else $('insightConsistency').textContent='Not enough data';const max=letters.length?letters[0][1]:1;$('letterBars').innerHTML=letters.slice(0,8).map(([l,n])=>'<div class="letter-bar"><b>'+l.toUpperCase()+'</b><span><i style="width:'+(n/max*100)+'%"></i></span><small>'+n+'</small></div>').join('')||'<p>Start typing to build your letter profile.</p>';const days=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');return {label:d.toLocaleDateString(undefined,{weekday:'short'}),count:Number(appState.history.find(x=>x.date===k)?.chars||0)};});const maxDay=Math.max(1,...days.map(x=>x.count));$('activityBars').innerHTML=days.map(d=>'<div class="activity-day"><span>'+d.label+'</span><i><b style="height:'+(d.count/maxDay*100)+'%"></b></i><small>'+d.count+'</small></div>').join('');}
 function recordHistory(delta,elapsed){const day=localDay();let row=appState.history.find(x=>x.date===day);if(!row){row={date:day,chars:0,activeMs:0};appState.history.push(row);}row.chars+=delta;row.activeMs+=elapsed;appState.history=appState.history.slice(-30);saveApp();}
 function playTone(freq=520,duration=.06){if(!appState.settings.sound)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const ctx=new C(),osc=ctx.createOscillator(),gain=ctx.createGain();osc.frequency.value=freq;gain.gain.setValueAtTime(.03,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+duration);osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+duration);osc.onended=()=>ctx.close();}catch{}}
-function applySettings(){document.body.classList.toggle('high-contrast',appState.settings.highContrast);document.body.classList.toggle('large-text',appState.settings.largeText);for(const [id,key] of Object.entries({soundEnabled:'sound',reducedMotion:'reducedMotion',highContrast:'highContrast',largeText:'largeText',quietMode:'quietMode'}))$(id).checked=!!appState.settings[key];}
+function applySettings(){document.body.classList.toggle('high-contrast',appState.settings.highContrast);document.body.classList.toggle('large-text',appState.settings.largeText);for(const [id,key] of Object.entries({soundEnabled:'sound',reducedMotion:'reducedMotion',highContrast:'highContrast',largeText:'largeText',quietMode:'quietMode'}))$(id).checked=!!appState.settings[key];$('sessionTimeout').value=String(appState.settings.sessionTimeoutSec||60);$('overheadDisplay').value=appState.settings.overheadDisplay||'wpm';$('overheadLabel').value=appState.settings.overheadLabel||'';renderOverhead();renderHomeWidgets();}
 for(const [id,key] of Object.entries({soundEnabled:'sound',reducedMotion:'reducedMotion',highContrast:'highContrast',largeText:'largeText',quietMode:'quietMode'}))$(id).addEventListener('change',e=>{appState.settings[key]=e.target.checked;saveApp();applySettings();if(key==='reducedMotion'||key==='quietMode'){stopWalking();scheduleWalk();}});
+$('sessionTimeout').addEventListener('change',e=>{appState.settings.sessionTimeoutSec=Number(e.target.value);saveApp();});
+$('overheadDisplay').addEventListener('change',e=>{appState.settings.overheadDisplay=e.target.value;saveApp();renderOverhead();});
+$('overheadLabel').addEventListener('input',e=>{appState.settings.overheadLabel=e.target.value;saveApp();renderOverhead();});
 $('exportData').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({version:2,economy,appState},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='typing-buddy-backup-'+localDay()+'.json';a.click();URL.revokeObjectURL(url);$('dataMessage').textContent='Backup exported.';});
 $('importData').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!data.economy||!data.appState)throw new Error('This is not a Typing Buddy backup.');economy={...economy,...data.economy};appState={...appState,...data.appState};saveEconomy();saveApp();applySettings();refreshEconomy();renderDaily();renderProgress();renderInsights();$('dataMessage').textContent='Backup imported.';}catch(err){$('dataMessage').textContent=err.message||'Could not import that backup.';}e.target.value='';});
 $('resetData').addEventListener('click',()=>{if(confirm('Reset all Typing Buddy preview data, including coins and achievements? Export a backup first if you want to keep it.')){localStorage.removeItem(KEY);localStorage.removeItem(APP_KEY);location.reload();}});
-function playDive(){
+async function ensureReadingFrames(){
+ if(readingFrames.length)return;
+ if(!('ImageDecoder' in window))throw new Error('This browser cannot decode animated WebP frames for reverse playback.');
+ const response=await fetch('./assets/reading.webp');if(!response.ok)throw new Error('Could not load reading.webp.');
+ const decoder=new ImageDecoder({data:await response.arrayBuffer(),type:'image/webp'});
+ await decoder.tracks.ready;
+ const count=decoder.tracks.selectedTrack.frameCount;
+ for(let i=0;i<count;i++){
+  const decoded=await decoder.decode({frameIndex:i});
+  const vf=decoded.image,canvas=document.createElement('canvas');
+  canvas.width=vf.displayWidth;canvas.height=vf.displayHeight;
+  canvas.getContext('2d').drawImage(vf,0,0);
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+  if(!blob)throw new Error('Could not prepare a reading frame.');
+  readingFrames.push(URL.createObjectURL(blob));
+  readingDurations.push(Math.max(35,Math.round((vf.duration||100000)/1000)));
+  vf.close();
+ }
+ decoder.close();
+ if(!readingFrames.length)throw new Error('The reading animation contains no frames.');
+}
+function updateReadButton(){const b=document.querySelector('[data-action="read"]');if(!b)return;const active=readingState!=='stowed';b.textContent=active?'Put book away':'Read';b.setAttribute('aria-pressed',String(active));b.classList.toggle('active',active);}
+function playReadingDirection(direction){
+ clearTimeout(readingTimer);const token=++readingToken;
+ readingState=direction>0?'opening':'closing';frame.classList.add('is-reading');updateReadButton();
+ const tick=()=>{
+  if(token!==readingToken)return;
+  showFrame(readingFrames[readingIndex]);
+  const atEnd=direction>0?readingIndex>=readingFrames.length-1:readingIndex<=0;
+  if(atEnd){
+   if(direction>0){readingState='reading';updateReadButton();}
+   else{readingState='stowed';frame.classList.remove('is-reading');showFrame(gazeAsset());updateReadButton();}
+   return;
+  }
+  const delay=readingDurations[readingIndex]||100;
+  readingTimer=setTimeout(()=>{readingIndex+=direction;tick();},delay);
+ };
+ tick();
+}
+async function toggleReading(){
  if(diving)return;
+ wakeBuddy();stopWalking();clearTimeout(waveTimer);frame.classList.remove('is-waving');
+ try{
+  await ensureReadingFrames();
+  if(readingState==='opening'||readingState==='reading')playReadingDirection(-1);
+  else playReadingDirection(1);
+ }catch(error){console.error('Reading animation:',error);setMood('content');}
+}
+function playDive(){
+ if(diving||readingState!=='stowed')return;
  wakeBuddy();stopWalking();clearTimeout(waveTimer);frame.classList.remove('is-waving','is-facing');
  diving=true;frame.classList.add('is-diving');setMood('content');
  let n=0;diveImage.src=diveFrames[0];clearInterval(diveFrameTimer);
@@ -205,7 +294,7 @@ function playDive(){
 function updateWalkControl(){const button=document.querySelector('[data-action="walk"]');if(!button)return;button.textContent=walking?'Stop walking':'Walk';button.setAttribute('aria-pressed',String(walking));button.classList.toggle('active',walking);}
 function stopWalking(){if(!walking)return;walking=false;clearInterval(walkFrameTimer);cancelAnimationFrame(walkRaf);walkRaf=0;walkLastTime=0;frame.style.setProperty('--facing-scale',frame.style.getPropertyValue('--walk-direction')||'1');frame.classList.remove('is-walking');frame.classList.add('is-facing');updateWalkControl();}
 function startWalking(manual=false){
- if(diving)return;
+ if(diving||readingState!=='stowed')return;
  if(appState.settings.reducedMotion||appState.settings.quietMode||walking||sleeping||frame.classList.contains('is-waving')||document.hidden)return;
  const box=stage.getBoundingClientRect(),r=buddy.getBoundingClientRect();
  if(box.width<250)return;
@@ -232,7 +321,7 @@ function startWalking(manual=false){
 }
 function scheduleWalk(){clearTimeout(walkTimer);if(!appState.settings.reducedMotion&&!appState.settings.quietMode)walkTimer=setTimeout(()=>{if(!walking)startWalking();scheduleWalk();},14000+Math.random()*12000);}
 stage.addEventListener('pointerdown',stopWalking);document.addEventListener('visibilitychange',()=>{if(document.hidden)stopWalking();else scheduleWalk();});
-area.addEventListener('input',()=>{const now=Date.now(),len=area.value.length,delta=Math.max(0,len-appLastLength),elapsed=appLastInput&&now-appLastInput<2500?now-appLastInput:0;appLastLength=len;appLastInput=now;if(!appLastInput||now-appLastInput>5*60*1000){appState.sessions++;appState.lastSessionDate=localDay();}if(delta){recordHistory(delta,elapsed);if(appState.daily.id==='minutes'&&!appState.daily.claimed)appState.daily.activeMs=(appState.daily.activeMs||0)+elapsed;updateDaily();}renderInsights();checkAchievements();});
+area.addEventListener('input',()=>{const now=Date.now(),len=area.value.length,delta=Math.max(0,len-appLastLength),elapsed=appLastInput&&now-appLastInput<=2500?now-appLastInput:0;beginOrContinueSession(now);appLastLength=len;appLastInput=now;if(delta){recordHistory(delta,elapsed);if(appState.daily.id==='minutes'&&!appState.daily.claimed)appState.daily.activeMs=(appState.daily.activeMs||0)+elapsed;updateDaily();}renderHomeWidgets();renderOverhead();renderInsights();checkAchievements();});
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.page==='insights')renderInsights();if(b.dataset.page==='progress')renderProgress();if(b.dataset.page==='home')renderDaily();}));
 const priorOpenStats=openStats;openStats=function(){priorOpenStats();renderDaily();renderProgress();renderInsights();};
-applySettings();renderDaily();renderProgress();renderInsights();checkAchievements();scheduleWalk();
+applySettings();renderDaily();renderProgress();renderInsights();renderHomeWidgets();renderOverhead();checkAchievements();scheduleWalk();
