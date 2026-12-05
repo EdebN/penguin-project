@@ -229,3 +229,23 @@
 .need-track i{display:block;height:100%;background:linear-gradient(90deg,#79bcd4,#c9effb);border-radius:8px;transition:width .3s}
 .setting-row input[type=range]{width:150px;accent-color:#b9e8f7}
 .penguin-frame.is-dancing{transform:scale(var(--buddy-scale))}
+
+
+/* Pixel snowball thrown at the cursor when the penguin gets fed up. */
+.snowball-projectile{
+ position:absolute;z-index:30;width:13px;height:13px;pointer-events:none;
+ background:radial-gradient(circle at 30% 25%,#fff 0 24%,#e5f7ff 26% 66%,#a8d6e9 70% 100%);
+ border:1px solid #f4fcff;border-radius:42% 58% 48% 52%;
+ box-shadow:0 2px 5px #06152266, inset -2px -2px 0 #8bbdd455;
+ image-rendering:pixelated;
+}
+.snowball-impact{position:absolute;z-index:31;width:1px;height:1px;pointer-events:none}
+.snowball-impact i{
+ position:absolute;left:0;top:0;width:6px;height:6px;border-radius:1px;
+ background:#e9f9ff;box-shadow:0 0 5px #bcecff;
+ animation:snowflake-burst .48s ease-out forwards;
+}
+@keyframes snowflake-burst{
+ from{opacity:1;transform:translate(0,0) scale(1)}
+ to{opacity:0;transform:translate(var(--flake-x),var(--flake-y)) scale(.45)}
+}
