@@ -91,3 +91,52 @@
 .igloo-glow{position:absolute;z-index:4;bottom:28px;width:35px;height:35px;border-radius:50%;background:#a7eaff;filter:blur(18px);opacity:.55}
 .igloo-page h3{margin:8px auto}.igloo-page>p{margin:0 auto 18px}.coming-soon{display:inline-block;border:1px solid #41677d;border-radius:20px;padding:7px 11px;color:#a8d8e9;font:8px 'DM Mono';letter-spacing:.12em}
 @media(max-width:560px){.home-summary{gap:5px}.home-summary>div{padding:10px 7px}.home-summary b{font-size:14px}.home-hero{padding:18px}.ice-window .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Igloo excavation game */
+.igloo-page{text-align:left;padding:0 0 8px;min-height:0}
+.igloo-game-head{display:flex;justify-content:space-between;align-items:end;gap:16px;margin:2px 0 15px}
+.igloo-game-head h3{font-size:21px;color:#e7f8ff;margin:5px 0 4px}
+.igloo-game-head p{font-size:11px;line-height:1.5;color:#a9c8d8}
+.igloo-resource{width:150px;flex:0 0 150px;padding:10px 11px;background:#102b3d;border:1px solid #426a80;border-radius:9px}
+.igloo-resource span{display:block;font:8px 'DM Mono';letter-spacing:.12em;color:#94c7dc}
+.igloo-resource b{display:block;margin:4px 0 7px;font:12px 'DM Mono';color:#e4f8ff}
+.energy-track{height:7px;background:#081c29;border-radius:8px;overflow:hidden}.energy-track i{display:block;width:100%;height:100%;background:linear-gradient(90deg,#55b8dc,#d8f7ff);transition:width .2s}
+.cliff-wrap{padding:12px;background:linear-gradient(180deg,#17394e,#102b3d);border:1px solid #426b81;border-radius:12px;box-shadow:inset 0 1px #c9f1ff18}
+.cliff-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;font:8px 'DM Mono';letter-spacing:.1em;color:#9ec8da}.cliff-top b{font-weight:400;color:#d9f4ff}
+.cliff-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:repeat(8,31px);gap:3px;padding:5px;border-radius:8px;overflow:hidden;background:linear-gradient(180deg,#0b1e2c,#173b50);border:1px solid #385e73}
+.cliff-cell{position:relative;min-width:0;min-height:0;border:1px solid #8fc9df55;border-radius:3px;padding:0;background:linear-gradient(145deg,#b9e9f7,#6baac5 75%,#4b88a5);box-shadow:inset -3px -3px #376c8755,inset 2px 2px #e8fbff88;cursor:pointer;transition:filter .12s,transform .12s}
+.cliff-cell:before{content:"";position:absolute;left:18%;top:18%;width:30%;height:3px;background:#effcff99;transform:rotate(-35deg);border-radius:3px}
+.cliff-cell:hover{filter:brightness(1.18);transform:scale(1.035);z-index:2}
+.cliff-cell:disabled{cursor:default}
+.cliff-cell.open{background:linear-gradient(145deg,#102b3d,#071a28);border-color:#24495d;box-shadow:inset 0 0 12px #0008}
+.cliff-cell.open:before{display:none}
+.cliff-cell.entrance{background:linear-gradient(180deg,#0b2030,#06131e);border-color:#6d9fb4}
+.cliff-cell.furnished{background:linear-gradient(145deg,#24485a,#112d40);border-color:#6ca9c1;box-shadow:inset 0 0 10px #0008}
+.cliff-cell .furniture-glyph{position:relative;z-index:1;font-size:19px;line-height:1;filter:drop-shadow(0 2px 2px #0008)}
+.cliff-cell.damaged{background:linear-gradient(145deg,#9bc9d9,#548da8)}
+.cliff-cell.damaged:after{content:"╱";position:absolute;inset:0;display:grid;place-items:center;color:#24536b;font:bold 20px serif}
+.cliff-legend{display:flex;gap:15px;flex-wrap:wrap;margin-top:9px;color:#a5c4d3;font:8px 'DM Mono'}
+.cliff-legend span{display:flex;align-items:center;gap:5px}.cliff-legend i{width:9px;height:9px;border-radius:2px;display:inline-block}.legend-ice{background:#91c9dd}.legend-open{background:#0a2030;border:1px solid #527d91}.legend-furniture{background:#e1c78d}
+.igloo-toolbar{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0}
+.igloo-tool{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 5px;border:1px solid #3d6378;background:#17384c;border-radius:9px;color:#c3dce8;cursor:pointer;transition:.15s}
+.igloo-tool>span{font-size:20px;line-height:1.1}.igloo-tool b{font-size:10px}.igloo-tool small{font-size:8px;color:#91b2c3}
+.igloo-tool:hover{border-color:#9ed9ec}.igloo-tool.active{background:linear-gradient(180deg,#dff8ff,#a9dced);border-color:#e7fbff;color:#16394d;box-shadow:0 3px 12px #7ac9e833}.igloo-tool.active small{color:#42677a}
+.igloo-panel{padding:13px;background:#18384c;border:1px solid #3d6378;border-radius:10px}
+.igloo-panel[hidden]{display:none!important}
+.igloo-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.igloo-panel-heading>div{display:flex;flex-direction:column;gap:4px}.igloo-panel-heading b{font-size:12px;color:#e4f6ff}.igloo-panel-heading small{font-size:9px;line-height:1.4;color:#a2c0cf}
+.tool-stat{white-space:nowrap;padding:6px 8px;border:1px solid #557d91;border-radius:7px;color:#c6eaf7;font:8px 'DM Mono'}
+.igloo-message{margin-top:10px;color:#a9c9d8;font-size:10px;line-height:1.5}
+.furniture-shop,.furniture-inventory,.upgrade-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:12px}
+.furniture-card,.upgrade-card{display:flex;align-items:center;gap:8px;min-width:0;padding:9px;background:#102c3e;border:1px solid #365e73;border-radius:8px}
+.furniture-art{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;background:#23475b;border:1px solid #527b8e;border-radius:7px;font-size:20px}
+.furniture-copy{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}.furniture-copy b{font-size:9px;color:#e3f6ff}.furniture-copy small{font-size:8px;color:#9dbdcd}
+.furniture-card button,.upgrade-card button,.inventory-item{border:1px solid #8bbdd0;background:#d4f2fb;color:#17394d;border-radius:6px;padding:6px 8px;font:9px 'DM Mono';cursor:pointer;white-space:nowrap}
+.furniture-card button:disabled,.upgrade-card button:disabled{opacity:.45;cursor:not-allowed}
+.inventory-item{display:flex;align-items:center;gap:6px;justify-content:center;background:#173c51;color:#d6f2fc;border-color:#557e92}
+.inventory-item.selected{background:#d4f2fb;color:#17394d;border-color:#effcff}
+.inventory-empty{grid-column:1/-1;color:#9dbdcd;font-size:9px;padding:8px 0}
+.upgrade-card{align-items:flex-start;flex-wrap:wrap}.upgrade-card .furniture-copy{min-height:34px}.upgrade-card button{margin-left:auto}
+.igloo-footnote{margin:10px 2px 0;color:#82a8ba;font-size:8px;line-height:1.5;text-align:center}
+@media(max-width:560px){.igloo-game-head{align-items:stretch;flex-direction:column}.igloo-resource{width:100%;flex-basis:auto}.cliff-grid{grid-template-rows:repeat(8,25px);gap:2px;padding:3px}.cliff-cell .furniture-glyph{font-size:15px}.furniture-shop,.furniture-inventory,.upgrade-list{grid-template-columns:1fr}.igloo-panel{padding:10px}}
