@@ -575,7 +575,7 @@ function finishSnowballGesture(e){
 stage.addEventListener('pointerup',finishSnowballGesture);
 stage.addEventListener('pointercancel',e=>{if(snowballGesture){snowballGesture=null;if(heldSnowball)heldSnowball.remove();heldSnowball=null;stage.classList.remove('snowball-aiming');}});
 function getAimbotTarget(){
- const active=snowballProjectiles.filter(p=>!p.dead&&p.owner==='player');if(!active.length)return cursorPoint||{x:stage.clientWidth*.82,y:stage.clientHeight*.48};
+ const active=snowballProjectiles.filter(p=>!p.dead&&p.owner==='player');if(!active.length)return null;
  const sr=stage.getBoundingClientRect(),br=buddy.getBoundingClientRect(),ox=br.left-sr.left+br.width*.5,oy=br.top-sr.top+br.height*.22;
  const target=active.reduce((best,p)=>!best||Math.hypot(p.x-ox,p.y-oy)<Math.hypot(best.x-ox,best.y-oy)?p:best,null);
  return target;
@@ -602,7 +602,7 @@ function snowballBehaviour(now){
 
 
  const dt=Math.min(1.5,(now-snowballLoopAt)/1000);snowballLoopAt=now;
- const enabled=appState.settings.autoBehaviour&&!appState.settings.quietMode&&!appState.settings.reducedMotion&&!document.hidden&&$('statsOverlay').hidden&&!sleeping&&!walking&&!diving&&!dancing&&readingState==='stowed';
+ const enabled=(snowballFightActive||appState.settings.autoBehaviour)&&!appState.settings.quietMode&&!appState.settings.reducedMotion&&!document.hidden&&$('statsOverlay').hidden&&!sleeping&&!walking&&!diving&&!dancing&&readingState==='stowed';
  if(!enabled){hoverAnnoyance=Math.max(0,hoverAnnoyance-dt*.45);return;}
  if(cursorPoint){const b=buddy.getBoundingClientRect(),r=stage.getBoundingClientRect(),px=b.left-r.left+b.width/2,py=b.top-r.top+b.height/2,distance=Math.hypot(cursorPoint.x-px,cursorPoint.y-py);
   if(distance<105){hoverAnnoyance=Math.min(4,hoverAnnoyance+dt);if(hoverAnnoyance>=3){addSnowballAnger(24000);hoverAnnoyance=0;}}else hoverAnnoyance=Math.max(0,hoverAnnoyance-dt*.7);}
