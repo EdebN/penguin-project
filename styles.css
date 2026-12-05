@@ -190,3 +190,12 @@
 .data-tools>b{font-size:12px}.data-tools>div{display:flex;flex-wrap:wrap;gap:8px}.data-tools button,.file-button{border:1px solid #465361;background:#2d3946;color:#edf0f3;border-radius:7px;padding:8px 11px;font:10px 'DM Sans';cursor:pointer}.file-button input{display:none}.data-tools .danger-button{border-color:#805b5b;color:#e8c4c4}.data-tools>small{display:block;color:#aab5c2;font-size:10px;margin-top:10px}
 .high-contrast .stats-window,.high-contrast .controls,.high-contrast .stats-grid article,.high-contrast .insight-panel,.high-contrast .daily-card,.high-contrast .achievement{border-color:#aab7c5}.large-text .stats-window{font-size:1.12em}
 @media(max-width:520px){.insight-grid{grid-template-columns:1fr}.level-card{flex-wrap:wrap}.level-total{margin-left:auto}}
+
+/* Dive and re-entry use the user's supplied frame assets. */
+#diveAnimation,#reenterAnimation{display:none;position:absolute;inset:0;width:153px;height:153px;object-fit:contain;image-rendering:pixelated;z-index:5}
+.penguin-frame.is-diving #diveAnimation{display:block;animation:buddy-dive .92s ease-in forwards}
+.penguin-frame.is-diving #penguinBase,.penguin-frame.is-diving #waveAnimation,.penguin-frame.is-diving #walkAnimation,.penguin-frame.is-diving canvas{display:none!important}
+.penguin-frame.is-reentering #reenterAnimation{display:block;animation:buddy-reenter 1.8s ease-out both}
+.penguin-frame.is-reentering #penguinBase,.penguin-frame.is-reentering #waveAnimation,.penguin-frame.is-reentering #walkAnimation,.penguin-frame.is-reentering canvas{display:none!important}
+@keyframes buddy-dive{0%{transform:translateY(0);opacity:1}75%{opacity:1}100%{transform:translateY(155px);opacity:0}}
+@keyframes buddy-reenter{0%{transform:translateY(155px);opacity:0}65%{opacity:1}100%{transform:translateY(0);opacity:1}}
