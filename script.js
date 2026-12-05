@@ -443,7 +443,7 @@ function throwSnowball(){
   ball.remove();snowballImpact(targetX,targetY);
  }
  requestAnimationFrame(fly);
- lastSnowballAt=Date.now();hoverAnnoyance=0;setMood('content');
+ lastSnowballAt=Date.now();hoverAnnoyance=0;setTimeout(()=>{if(!sleeping)setMood('content');},1400);
 }
 function snowballImpact(x,y){
  const burst=document.createElement('div');burst.className='snowball-impact';burst.style.left=x+'px';burst.style.top=y+'px';
@@ -454,7 +454,7 @@ let snowballLoopAt=performance.now();
 function snowballBehaviour(now){
  requestAnimationFrame(snowballBehaviour);
  const dt=Math.min(1.5,(now-snowballLoopAt)/1000);snowballLoopAt=now;
- const enabled=appState.settings.autoBehaviour&&!appState.settings.quietMode&&!appState.settings.reducedMotion&&!document.hidden&&!$('statsOverlay').classList.contains('open')&&!sleeping&&!walking&&!diving&&!dancing&&readingState==='stowed';
+ const enabled=appState.settings.autoBehaviour&&!appState.settings.quietMode&&!appState.settings.reducedMotion&&!document.hidden&&$('statsOverlay').hidden&&!sleeping&&!walking&&!diving&&!dancing&&readingState==='stowed';
  if(!enabled||!cursorPoint){hoverAnnoyance=Math.max(0,hoverAnnoyance-dt*.45);return;}
  const b=buddy.getBoundingClientRect(),r=stage.getBoundingClientRect();
  const px=b.left-r.left+b.width/2,py=b.top-r.top+b.height/2;
