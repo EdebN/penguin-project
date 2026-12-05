@@ -48,18 +48,53 @@
       </section>
     </section>
 <section class="stats-overlay" id="statsOverlay" hidden aria-modal="true" role="dialog" aria-labelledby="statsTitle">
-      <div class="stats-window">
-        <header class="stats-header"><div><span class="eyebrow">TYPING BUDDY</span><h2 id="statsTitle">Your typing stats</h2></div><div class="menu-actions"><button id="openStore">Store · ✦ <b id="coinBalance">0</b></button><button id="closeStats" aria-label="Close statistics">×</button></div></header>
-        <div class="stats-grid">
-          <article><small>CURRENT SPEED</small><strong id="dashCurrent">0 <i>WPM</i></strong></article>
-          <article><small>LIFETIME AVERAGE</small><strong id="dashAverage">0 <i>WPM</i></strong></article>
-          <article><small>PEAK SPEED</small><strong id="dashPeak">0 <i>WPM</i></strong></article>
-          <article><small>LIFETIME WORDS</small><strong id="dashWords">0</strong></article><article><small>SPACEBAR PRESSES</small><strong id="dashSpaces">0</strong></article><article><small>KEYS PRESSED</small><strong id="dashKeys">0</strong></article><article><small>UNIQUE LETTERS</small><strong id="dashUnique">0 / 26</strong></article>
-        </div>
-        <section class="stats-chart"><div><b>Typing speed</b><small>Live session · WPM</small></div><svg id="statsGraph" viewBox="0 0 520 150" preserveAspectRatio="none" role="img" aria-label="Typing speed graph"><path d="M0 125H520M0 80H520M0 35H520" stroke="currentColor" opacity=".15" stroke-dasharray="4 5" fill="none"/><polyline id="statsLine" points="0,125 520,125" fill="none" stroke="#d9c49a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="chart-labels"><span>Session start</span><span>Now</span></div></section>
-        <div class="goal-strip"><div><span class="eyebrow">NEXT MILESTONE</span><b id="goalProgress">0 / 100 words</b></div><div class="goal-track"><span id="goalFill"></span></div><small>25 bonus coins every 100 lifetime words.</small></div><div class="stats-bottom"><div><small>LIFETIME CHARACTERS</small><b id="dashChars">0</b></div><div><small>LIFETIME ACTIVE TIME</small><b id="dashDuration">00:00</b></div><div><small>LETTERS TYPED</small><b id="dashLetters">0</b></div><div><small>BACKSPACES</small><b id="dashBackspaces">0</b></div><div><small>ACTIVE STREAK</small><b id="dashStreak">0m</b></div><div><small>MOST USED LETTERS</small><b id="dashTopLetters">—</b></div></div>
-        <p class="stats-note">Preview statistics use only text entered in the typing test below. The native app will use optional local keyboard activity monitoring.</p>
-    <section class="store-panel" id="storeOverlay" hidden><div class="store-window"><header class="stats-header"><div><span class="eyebrow">BUDDY BAZAAR</span><h2>A little something</h2><p class="store-balance">Your balance: ✦ <b id="storeCoins">0</b></p></div><button id="closeStore">×</button></header><p class="store-intro">A rotating shelf of unnecessary penguin accessories. They cost typing.</p><div class="store-items" id="storeItems"></div><p class="stats-note">Earn 1 coin per 10 characters typed, plus 25 bonus coins every 100 lifetime words. Progress is saved in this browser.</p></div></section>      </div>
+      <div class="stats-window ice-window">
+        <header class="stats-header ice-header">
+          <div><span class="eyebrow">TYPING BUDDY · FROST EDITION</span><h2 id="statsTitle">Your little corner</h2></div>
+          <div class="header-tools"><div class="coin-wallet" aria-label="Coin balance">✦ <b id="coinBalance">0</b></div><button id="closeStats" aria-label="Close menu">×</button></div>
+        </header>
+        <nav class="buddy-nav" aria-label="Main menu">
+          <button class="nav-tab active" type="button" data-page="home">Home</button>
+          <button class="nav-tab" type="button" data-page="stats">Stats</button>
+          <button class="nav-tab" type="button" data-page="igloo">Igloo</button>
+        </nav>
+        <section class="menu-page active" data-page-content="home">
+          <div class="home-hero">
+            <span class="ice-kicker">WELCOME BACK</span>
+            <h3>Your tiny typing companion.</h3>
+            <p>Your penguin is keeping an eye on things. Every key you type helps your little coin balance grow.</p>
+            <div class="home-summary">
+              <div><small>LIFETIME WORDS</small><b id="homeWords">0</b></div>
+              <div><small>AVERAGE SPEED</small><b id="homeAverage">0 WPM</b></div>
+              <div><small>COINS EARNED</small><b>✦ <span id="homeCoins">0</span></b></div>
+            </div>
+            <button class="ice-primary" type="button" data-page="stats">View typing stats <span>↗</span></button>
+          </div>
+          <p class="home-footnote">A quiet little penguin, a record of your progress, and a place to call home.</p>
+        </section>
+        <section class="menu-page" data-page-content="stats" hidden>
+          <div class="stats-grid">
+            <article><small>CURRENT SPEED</small><strong id="dashCurrent">0 <i>WPM</i></strong></article>
+            <article><small>LIFETIME AVERAGE</small><strong id="dashAverage">0 <i>WPM</i></strong></article>
+            <article><small>PEAK SPEED</small><strong id="dashPeak">0 <i>WPM</i></strong></article>
+            <article><small>LIFETIME WORDS</small><strong id="dashWords">0</strong></article>
+            <article><small>SPACEBAR PRESSES</small><strong id="dashSpaces">0</strong></article>
+            <article><small>KEYS PRESSED</small><strong id="dashKeys">0</strong></article>
+            <article><small>UNIQUE LETTERS</small><strong id="dashUnique">0 / 26</strong></article>
+          </div>
+          <section class="stats-chart"><div><b>Typing speed</b><small>Live session · WPM</small></div><svg id="statsGraph" viewBox="0 0 520 150" preserveAspectRatio="none" role="img" aria-label="Typing speed graph"><path d="M0 125H520M0 80H520M0 35H520" stroke="currentColor" opacity=".15" stroke-dasharray="4 5" fill="none"/><polyline id="statsLine" points="0,125 520,125" fill="none" stroke="#a9dff3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="chart-labels"><span>Session start</span><span>Now</span></div></section>
+          <div class="goal-strip"><div><span class="eyebrow">NEXT MILESTONE</span><b id="goalProgress">0 / 100 words</b></div><div class="goal-track"><span id="goalFill"></span></div><small>25 bonus coins every 100 lifetime words.</small></div>
+          <div class="stats-bottom"><div><small>LIFETIME CHARACTERS</small><b id="dashChars">0</b></div><div><small>LIFETIME ACTIVE TIME</small><b id="dashDuration">00:00</b></div><div><small>LETTERS TYPED</small><b id="dashLetters">0</b></div><div><small>BACKSPACES</small><b id="dashBackspaces">0</b></div><div><small>ACTIVE STREAK</small><b id="dashStreak">0m</b></div><div><small>MOST USED LETTERS</small><b id="dashTopLetters">—</b></div></div>
+          <p class="stats-note">Preview statistics use only text entered in the typing test below. The native app will use optional local keyboard activity monitoring.</p>
+        </section>
+        <section class="menu-page igloo-page" data-page-content="igloo" hidden>
+          <div class="igloo-scene"><div class="igloo-snowcap"></div><div class="igloo-door"></div><div class="igloo-glow"></div></div>
+          <span class="ice-kicker">YOUR IGLOO</span>
+          <h3>A little place of your own.</h3>
+          <p>The igloo is still being built. Decoration, furniture and penguin comforts will live here later.</p>
+          <span class="coming-soon">UNDER CONSTRUCTION · KEEP YOUR COINS</span>
+        </section>
+      </div>
     </section>
     <footer><span>Typing Buddy · early design prototype</span><span>Local preview only · no keystrokes are saved</span></footer>
   </main>
