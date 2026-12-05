@@ -1,4 +1,4 @@
-name: macOS build
+name: Build Typing Buddy for Mac
 
 on:
   push:
@@ -12,13 +12,69 @@ on:
       - 'Package.swift'
       - 'Sources/**'
       - '.github/workflows/macos-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
+    # Intel runner so the download works on Intel Macs, including older iMacs.
     runs-on: macos-14
     steps:
       - uses: actions/checkout@v4
-      - name: Select Swift
+
+      - name: Show build environment
         run: swift --version
-      - name: Build Typing Buddy
-        run: swift build -v
+
+      - name: Build release executable
+        run: swift build -c release --arch x86_64
+
+      - name: Assemble Typing Buddy.app
+        run: |
+          APP="dist/Typing Buddy.app"
+          mkdir -p "$APP/Contents/MacOS"
+          cp ".build/x86_64-apple-macosx/release/TypingBuddy" "$APP/Contents/MacOS/TypingBuddy"
+          cat > "$APP/Contents/Info.plist" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleExecutable</key>
+            <string>TypingBuddy</string>
+            <key>CFBundleIdentifier</key>
+            <string>com.edebn.typingbuddy</string>
+            <key>CFBundleName</key>
+            <string>Typing Buddy</string>
+            <key>CFBundleDisplayName</key>
+            <string>Typing Buddy</string>
+            <key>CFBundlePackageType</key>
+            <string>APPL</string>
+            <key>CFBundleVersion</key>
+            <string>1</string>
+            <key>CFBundleShortVersionString</key>
+            <string>0.1.0</string>
+            <key>LSMinimumSystemVersion</key>
+            <string>13.0</string>
+            <key>LSUIElement</key>
+            <true/>
+            <key>NSHighResolutionCapable</key>
+            <true/>
+          </dict>
+          </plist>
+          PLIST
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Contents/Info.plist"
+          codesign --force --deep --sign - "$APP"
+
+      - name: Package app
+        run: |
+          cd dist
+          ditto -c -k --sequesterRsrc --keepParent "Typing Buddy.app" "Typing-Buddy-macOS-Intel.zip"
+
+      - name: Upload downloadable app
+        uses: actions/upload-artifact@v4
+        with:
+          name: Typing-Buddy-macOS-Intel
+          path: dist/Typing-Buddy-macOS-Intel.zip
+          if-no-files-found: error
+          retention-days: 30
