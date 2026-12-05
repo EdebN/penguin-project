@@ -451,7 +451,7 @@ function throwSnowballAt(point,manual=false){
  const initialVx=dx/flightTime;
  const started=performance.now();
  function fly(now){
-  const t=Math.min(flightTime/1000,(now-started)/1000);
+  const t=Math.min(flightTime,(now-started)/1000);
   const x=startX+initialVx*t;
   const y=startY+initialVy*t+.5*gravity*t*t;
   const vx=initialVx,vy=initialVy+gravity*t;
