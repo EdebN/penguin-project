@@ -197,5 +197,5 @@
 .penguin-frame.is-diving #penguinBase,.penguin-frame.is-diving #waveAnimation,.penguin-frame.is-diving #walkAnimation,.penguin-frame.is-diving canvas{display:none!important}
 .penguin-frame.is-reentering #reenterAnimation{display:block;animation:buddy-reenter 1.8s ease-out both}
 .penguin-frame.is-reentering #penguinBase,.penguin-frame.is-reentering #waveAnimation,.penguin-frame.is-reentering #walkAnimation,.penguin-frame.is-reentering canvas{display:none!important}
-@keyframes buddy-dive{0%{transform:translateY(0);opacity:1}75%{opacity:1}100%{transform:translateY(155px);opacity:0}}
+@keyframes buddy-dive{0%{transform:translateY(0);opacity:1}75%{opacity:1}100%{transform:translateY(0);opacity:0}}
 @keyframes buddy-reenter{0%{transform:translateY(155px);opacity:0}65%{opacity:1}100%{transform:translateY(0);opacity:1}}
