@@ -121,7 +121,7 @@ function refreshEconomy(){ $('coinBalance').textContent=economy.coins;const word
 function awardTyping(delta){const before=economy.lifetimeChars;economy.lifetimeChars+=delta;const coins=Math.floor(economy.lifetimeChars/10)-Math.floor(before/10);economy.coins+=coins;addXp(delta);saveEconomy();refreshEconomy();}
 function insertedText(oldText,newText){let start=0;while(start<oldText.length&&start<newText.length&&oldText[start]===newText[start])start++;let suffix=0;while(suffix<oldText.length-start&&suffix<newText.length-start&&oldText[oldText.length-1-suffix]===newText[newText.length-1-suffix])suffix++;return {at:start,text:newText.slice(start,newText.length-suffix)};}
 let previousAreaValue='';
-area.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const key=e.key;if(key===' ')economy.spacebarPresses++;if(key==='Backspace'||key==='Delete'){economy.backspaces++;if(typeof snowballAngerUntil!=='undefined'){const ratio=economy.backspaces/Math.max(1,economy.keysPressed);addSnowballAnger(ratio>.22?6500:2600);if(ratio>.35)addSnowballAnger(3500);}}if(key.length===1){economy.keysPressed++;if(/^[a-z]$/i.test(key))economy.letterCounts[key.toLowerCase()]=(economy.letterCounts[key.toLowerCase()]||0)+1;}else if(key==='Enter'||key==='Tab')economy.keysPressed++;saveEconomy();});
+area.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const key=e.key;if(typeof recentSnowballKeys!=='undefined'&&(key.length===1||key==='Backspace'||key==='Delete'||key==='Enter'))recentSnowballKeys++;if(key===' ')economy.spacebarPresses++;if(key==='Backspace'||key==='Delete'){economy.backspaces++;if(typeof snowballAngerUntil!=='undefined'){recentSnowballErrors++;addSnowballAnger(2600);if(recentSnowballErrors/Math.max(1,recentSnowballKeys)>.25)addSnowballAnger(6500);}}if(key.length===1){economy.keysPressed++;if(/^[a-z]$/i.test(key))economy.letterCounts[key.toLowerCase()]=(economy.letterCounts[key.toLowerCase()]||0)+1;}else if(key==='Enter'||key==='Tab')economy.keysPressed++;saveEconomy();});
 
 area.addEventListener('input',()=>{
  const now=Date.now();if(!start)start=now;if(sleeping)wakeBuddy();idleSince=now;idleStage=0;setMood('focused');const previous=chars;const oldValue=previousAreaValue;const newValue=area.value;const diff=insertedText(oldValue,newValue);chars=newValue.length;if(lastInput&&now-lastInput<=2500)economy.lifetimeActiveMs+=now-lastInput;if(chars>previous){const added=chars-previous;economy.lifetimeMeasuredChars+=added;awardTyping(added);}if(diff.text){let count=0;for(let i=0;i<diff.text.length;i++){if(!/\\s/.test(diff.text[i])&&(diff.at+i===0||/\\s/.test(newValue[diff.at+i-1])))count++;}if(count){const beforeWords=economy.lifetimeWords;economy.lifetimeWords+=count;economy.coins+=(Math.floor(economy.lifetimeWords/100)-Math.floor(beforeWords/100))*25;saveEconomy();refreshEconomy();}}previousAreaValue=newValue;lastInput=now;saveEconomy();refreshEconomy();$('typedChars').textContent=chars;
@@ -426,7 +426,8 @@ setInterval(behaviourDirector,15000);
 
 
 // Snowball mischief. Bad typing and hovering build a temporary annoyance timer.
-let cursorPoint=null,hoverAnnoyance=0,lastSnowballAt=0,snowballAngerUntil=0;
+let cursorPoint=null,hoverAnnoyance=0,lastSnowballAt=0,snowballAngerUntil=0,recentSnowballErrors=0,recentSnowballKeys=0,snowballWasAngry=false;
+setInterval(()=>{recentSnowballErrors=Math.floor(recentSnowballErrors*.35);recentSnowballKeys=Math.floor(recentSnowballKeys*.35);},30000);
 let snowballGesture=null,heldSnowball=null;
 const snowballCooldown=()=>Math.max(5,Number(appState.settings.snowballCooldownSec)||18)*1000;
 stage.addEventListener('pointermove',e=>{const r=stage.getBoundingClientRect();cursorPoint={x:e.clientX-r.left,y:e.clientY-r.top};});
@@ -486,9 +487,10 @@ function snowballBehaviour(now){
  const b=buddy.getBoundingClientRect(),r=stage.getBoundingClientRect();
  const px=b.left-r.left+b.width/2,py=b.top-r.top+b.height/2;
  const distance=Math.hypot(cursorPoint.x-px,cursorPoint.y-py);
- if(distance<105){hoverAnnoyance=Math.min(4,hoverAnnoyance+dt);if(hoverAnnoyance>=3){addSnowballAnger(1200);hoverAnnoyance=0;}}
+ if(distance<105){hoverAnnoyance=Math.min(4,hoverAnnoyance+dt);if(hoverAnnoyance>=3){addSnowballAnger(24000);hoverAnnoyance=0;}}
  else hoverAnnoyance=Math.max(0,hoverAnnoyance-dt*.7);
  const angry=Date.now()<snowballAngerUntil;
- if(angry){setMood('annoyed');if(Date.now()-lastSnowballAt>=snowballCooldown()){lastSnowballAt=Date.now();throwSnowballAt(cursorPoint,false);}}
+ if(angry){if(!snowballWasAngry)setMood('annoyed');snowballWasAngry=true;if(Date.now()-lastSnowballAt>=snowballCooldown()){lastSnowballAt=Date.now();throwSnowballAt(cursorPoint,false);}}
+ else if(snowballWasAngry){snowballWasAngry=false;if(!sleeping)setMood('content');}
 }
 requestAnimationFrame(snowballBehaviour);
