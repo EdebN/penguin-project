@@ -384,11 +384,11 @@ function playDance(manual=false){
 function behaviourDirector(){
  const now=Date.now();applyNeedElapsed();
  const n=appState.needs;
- const canAct=appState.settings.autoBehaviour&&!appState.settings.quietMode&&!appState.settings.reducedMotion&&!document.hidden&&!sleeping&&!walking&&!dancing&&!diving&&readingState==='stowed'&&!frame.classList.contains('is-waving');
  if(appState.settings.needsEnabled&&!manuallySleeping&&!diving&&readingState==='stowed'&&!dancing){
   if(n.rest<12&&!sleeping){sleeping=true;buddy.classList.add('sleeping');stopWalking();setMood('sleeping');}
   else if(sleeping&&n.rest>78){wakeBuddy();setMood('content');}
  }
+ const canAct=appState.settings.autoBehaviour&&!appState.settings.quietMode&&!appState.settings.reducedMotion&&!document.hidden&&!sleeping&&!walking&&!dancing&&!diving&&readingState==='stowed'&&!frame.classList.contains('is-waving');
  if(canAct&&appState.settings.needsEnabled&&n.hunger<32){
   lastAutonomousAction=now;playDive(true);
  }else if(canAct){
