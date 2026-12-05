@@ -219,3 +219,29 @@
 .setting-row select{cursor:pointer}
 .penguin-frame.is-reading img#waveAnimation{display:none!important}
 @media(max-width:560px){.home-widgets{grid-template-columns:1fr 1fr}.home-widget b{font-size:15px}}
+
+
+/* Needs and behaviour director */
+#danceAnimation{display:none;position:absolute;inset:0;width:153px;height:153px;object-fit:contain;image-rendering:pixelated;z-index:6}
+.penguin-frame.is-dancing #danceAnimation{display:block}
+.penguin-frame.is-dancing #penguinBase,.penguin-frame.is-dancing #waveAnimation,.penguin-frame.is-dancing #walkAnimation,.penguin-frame.is-dancing #diveAnimation,.penguin-frame.is-dancing #reenterAnimation,.penguin-frame.is-dancing canvas{display:none!important}
+.needs-panel{margin:18px 0 14px;padding:15px;background:#102a3b99;border:1px solid #52788b66;border-radius:11px}
+.needs-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.needs-heading h4{font-size:16px;color:#e5f7ff;margin:5px 0 0}
+.needs-mood{font:9px 'DM Mono';letter-spacing:.06em;text-transform:uppercase;color:#d2eaf4;background:#24475b;border:1px solid #52788b;border-radius:20px;padding:7px 9px}
+.needs-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.need-item{min-width:0;padding:10px;background:#102b3d;border:1px solid #365c72;border-radius:8px}
+.need-item>div:first-child{display:flex;align-items:center;gap:6px}
+.need-item>div:first-child>span{color:#b9e8f7}
+.need-item b{font-size:10px;color:#d9edf5;flex:1}
+.need-item strong{font:10px 'DM Mono';color:#cdeefa}
+.need-track{height:6px;margin-top:9px;background:#071e2d;border-radius:8px;overflow:hidden}
+.need-track i{display:block;height:100%;background:linear-gradient(90deg,#79bcd4,#c9effb);border-radius:8px;transition:width .3s}
+.need-item.mid .need-track i{background:linear-gradient(90deg,#b99d68,#e5d2a6)}
+.need-item.low .need-track i{background:linear-gradient(90deg,#a96e6e,#e5aaaa)}
+.needs-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:11px}
+.needs-actions button{border:1px solid #52788b;background:#244257;color:#dff7ff;border-radius:7px;padding:9px 7px;font:10px 'DM Sans';cursor:pointer}
+.needs-actions button:hover{background:#31556b;border-color:#9bd8ee}
+.setting-row input[type=range]{width:150px;accent-color:#b9e8f7}
+.penguin-frame.is-dancing{transform:scale(var(--buddy-scale))}
+@media(max-width:560px){.needs-grid{grid-template-columns:1fr 1fr}.needs-panel{padding:11px}.needs-actions button{font-size:9px}}
