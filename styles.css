@@ -249,3 +249,7 @@
  from{opacity:1;transform:translate(0,0) scale(1)}
  to{opacity:0;transform:translate(var(--flake-x),var(--flake-y)) scale(.45)}
 }
+
+.snowball-aiming{cursor:crosshair}
+.snowball-held{z-index:32;width:15px;height:15px;transform:translate(-50%,-50%);box-shadow:0 0 0 4px #dff7ff22,0 2px 8px #06152288}
+.snowball-aiming .penguin-frame{filter:drop-shadow(0 0 4px #d8f4ff55)}
