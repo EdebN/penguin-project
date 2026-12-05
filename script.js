@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
 const buddy=$('buddy'), frame=$('penguinFrame'), stage=$('stage');
-const base=$('penguinBase'), waveImage=$('waveAnimation'), walkImage=$('walkAnimation'), diveImage=$('diveAnimation'), reenterImage=$('reenterAnimation');
-let sleeping=false, moodTimer=0,lastInput=0,waveTimer=0,walking=false,walkTimer=0,walkFrameTimer=0,walkRaf=0,walkDirection=1,walkPosition=0,walkLastTime=0,diveTimer=0,diveFrameTimer=0,diving=false;
+const base=$('penguinBase'), waveImage=$('waveAnimation'), walkImage=$('walkAnimation'), jumpImage=$('jumpAnimation'), spinImage=$('spinAnimation'), diveImage=$('diveAnimation'), reenterImage=$('reenterAnimation');
+let sleeping=false, moodTimer=0,lastInput=0,waveTimer=0,walking=false,running=false,jumping=false,spinning=false,combatActionTimer=0,combatCooldownUntil=0,walkTimer=0,walkFrameTimer=0,walkRaf=0,walkDirection=1,walkPosition=0,walkLastTime=0,diveTimer=0,diveFrameTimer=0,diving=false;
 let readingState='stowed',readingFrames=[],readingDurations=[],readingIndex=0,readingTimer=0,readingToken=0;
 let idleSince=Date.now(), idleStage=0, manuallySleeping=false;
 const moodLabels={content:'content',happy:'feeling chirpy',focused:'in the zone',sleepy:'getting sleepy',sleeping:'fast asleep'};
@@ -27,7 +27,10 @@ let currentFrame='';
 function preload(src){const img=new Image();img.src=src;}
 const walkFrames=Array.from({length:8},(_,i)=>'./assets/walk%20animation/frame-'+(i+1)+'.png');
 const diveFrames=Array.from({length:8},(_,i)=>'./assets/dive/frame-'+(i+1)+'.png');
-[...Object.values(gazeFrames),...blinkFrames,waveImage.src,reenterImage.src,...walkFrames,...diveFrames].forEach(preload);
+const runFrames=Array.from({length:8},(_,i)=>'./assets/run/frame-'+(i+1)+'.png');
+const jumpFrames=Array.from({length:8},(_,i)=>'./assets/jump/frame-'+(i+1)+'.png');
+const spinFrames=Array.from({length:8},(_,i)=>'./assets/spin%20attack/frame-'+(i+1)+'.png');
+[...Object.values(gazeFrames),...blinkFrames,waveImage.src,reenterImage.src,...walkFrames,...runFrames,...jumpFrames,...spinFrames,...diveFrames].forEach(preload);
 function gazeAsset(){
   const x=gaze.x,y=gaze.y;
   if(x===0&&y===0)return original;
@@ -70,7 +73,10 @@ document.querySelectorAll('[data-action]').forEach(btn=>btn.addEventListener('cl
  if(a==='dance')playDance(true);
  if(a==='read')toggleReading();
  if(a==='dive')playDive();
- if(a==='walk'){if(walking)stopWalking();else{wakeBuddy();startWalking(true);}}
+ if(a==='walk'){if(walking&&!running)stopWalking();else{wakeBuddy();startWalking(true,65,'walk');}}
+ if(a==='run'){if(walking&&running)stopWalking();else{wakeBuddy();startWalking(true,145,'run');}}
+ if(a==='jump')playCombatAnimation('jump');
+ if(a==='spin')playCombatAnimation('spin');
  if(a==='happy'){wave();react('having a good day');}
  if(a==='sleep'){sleeping=true;manuallySleeping=true;buddy.classList.add('sleeping');clearTimeout(waveTimer);frame.classList.remove('is-waving');setMood('sleeping');}
  if(a==='reset'){wakeBuddy();clearTimeout(waveTimer);frame.classList.remove('is-waving');setMood('content');}
@@ -296,26 +302,27 @@ function playDive(forFood=false){
   },1800);
  },920);
 }
-function updateWalkControl(){const button=document.querySelector('[data-action="walk"]');if(!button)return;button.textContent=walking?'Stop walking':'Walk';button.setAttribute('aria-pressed',String(walking));button.classList.toggle('active',walking);}
-function stopWalking(){if(!walking)return;walking=false;clearInterval(walkFrameTimer);cancelAnimationFrame(walkRaf);walkRaf=0;walkLastTime=0;frame.style.setProperty('--facing-scale',frame.style.getPropertyValue('--walk-direction')||'1');frame.classList.remove('is-walking');frame.classList.add('is-facing');updateWalkControl();}
-function startWalking(manual=false){
- if(diving||readingState!=='stowed')return;
- if(appState.settings.reducedMotion||appState.settings.quietMode||walking||sleeping||frame.classList.contains('is-waving')||document.hidden)return;
+function updateWalkControl(){const button=document.querySelector('[data-action="walk"]');if(button){button.textContent=walking&&!running?'Stop walking':'Walk';button.setAttribute('aria-pressed',String(walking&&!running));button.classList.toggle('active',walking&&!running);}const runButton=document.querySelector('[data-action="run"]');if(runButton){runButton.textContent=walking&&running?'Stop running':'Run';runButton.setAttribute('aria-pressed',String(walking&&running));runButton.classList.toggle('active',walking&&running);}}
+function stopWalking(){if(!walking)return;walking=false;running=false;clearInterval(walkFrameTimer);cancelAnimationFrame(walkRaf);walkRaf=0;walkLastTime=0;frame.style.setProperty('--facing-scale',frame.style.getPropertyValue('--walk-direction')||'1');frame.classList.remove('is-walking','is-running');frame.classList.add('is-facing');updateWalkControl();}
+function startWalking(manual=false,speed=65,mode='walk'){
+ if(diving||readingState!=='stowed'||sleeping||dancing||document.hidden||frame.classList.contains('is-waving'))return;
+ if((appState.settings.reducedMotion||appState.settings.quietMode)&&!manual)return;
+ if(walking){if(running===(mode==='run'))return;stopWalking();}
  const box=stage.getBoundingClientRect(),r=buddy.getBoundingClientRect();
  if(box.width<250)return;
  const min=95,max=box.width-95;
  walkPosition=Math.max(min,Math.min(max,r.left-box.left+r.width/2));
  walkDirection=walkPosition>=(min+max)/2?-1:1;
- walking=true;frame.classList.add('is-walking');
- let n=0;walkImage.src=walkFrames[0];clearInterval(walkFrameTimer);
- walkFrameTimer=setInterval(()=>{n=(n+1)%walkFrames.length;walkImage.src=walkFrames[n];},115);
+ walking=true;running=mode==='run';frame.classList.toggle('is-running',running);frame.classList.add('is-walking');
+ const frames=running?runFrames:walkFrames;let n=0;walkImage.src=frames[0];clearInterval(walkFrameTimer);
+ walkFrameTimer=setInterval(()=>{n=(n+1)%frames.length;walkImage.src=frames[n];},running?82:115);
  updateWalkControl();
  function move(now){
   if(!walking)return;
   if(!walkLastTime)walkLastTime=now;
   const dt=Math.min((now-walkLastTime)/1000,.05);walkLastTime=now;
   const bounds=stage.clientWidth-95;
-  walkPosition+=walkDirection*65*dt;
+  walkPosition+=walkDirection*speed*dt;
   if(walkPosition>=bounds){walkPosition=bounds;walkDirection=-1;}
   if(walkPosition<=95){walkPosition=95;walkDirection=1;}
   buddy.style.left=walkPosition+'px';buddy.style.top='47%';buddy.style.transform='translate(-50%,-50%)';
@@ -324,8 +331,26 @@ function startWalking(manual=false){
  }
  walkRaf=requestAnimationFrame(move);
 }
+function playCombatAnimation(kind){
+ if(diving||readingState!=='stowed'||sleeping||dancing||Date.now()<combatCooldownUntil)return false;
+ wakeBuddy();const isJump=kind==='jump';const frames=isJump?jumpFrames:spinFrames;
+ if(isJump&&jumping||!isJump&&spinning)return false;
+ jumping=isJump;spinning=!isJump;
+ const cls=isJump?'is-jumping':'is-spinning',img=isJump?jumpImage:spinImage;
+ frame.classList.add(cls);let n=0;img.src=frames[0];clearTimeout(combatActionTimer);
+ const tick=setInterval(()=>{n++;if(n>=frames.length){clearInterval(tick);frame.classList.remove(cls);jumping=false;spinning=false;showFrame(gazeAsset());return;}img.src=frames[n];},95);
+ combatActionTimer=setTimeout(()=>{clearInterval(tick);frame.classList.remove(cls);jumping=false;spinning=false;showFrame(gazeAsset());},frames.length*95+30);
+ combatCooldownUntil=Date.now()+(isJump?850:1150);
+ return true;
+}
+function attemptDefence(projectile){
+ if(projectile.defenceAttempted)return;
+ projectile.defenceAttempted=true;
+ if(Math.random()>=.5)return;
+ if(Math.random()<.55)playCombatAnimation('jump');else playCombatAnimation('spin');
+}
 function scheduleWalk(){clearTimeout(walkTimer);if(!appState.settings.reducedMotion&&!appState.settings.quietMode)walkTimer=setTimeout(()=>{if(!walking)startWalking();scheduleWalk();},14000+Math.random()*12000);}
-stage.addEventListener('pointerdown',stopWalking);document.addEventListener('visibilitychange',()=>{if(document.hidden)stopWalking();else scheduleWalk();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopWalking();else scheduleWalk();});
 area.addEventListener('input',()=>{const now=Date.now(),len=area.value.length,delta=Math.max(0,len-appLastLength),elapsed=appLastInput&&now-appLastInput<=2500?now-appLastInput:0;beginOrContinueSession(now);appLastLength=len;appLastInput=now;if(delta){recordHistory(delta,elapsed);if(appState.daily.id==='minutes'&&!appState.daily.claimed)appState.daily.activeMs=(appState.daily.activeMs||0)+elapsed;updateDaily();}renderHomeWidgets();renderOverhead();renderInsights();checkAchievements();});
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.page==='insights')renderInsights();if(b.dataset.page==='progress')renderProgress();if(b.dataset.page==='home')renderDaily();}));
 const priorOpenStats=openStats;openStats=function(){priorOpenStats();renderDaily();renderProgress();renderInsights();};
@@ -436,7 +461,7 @@ stage.addEventListener('pointermove',e=>{const r=stage.getBoundingClientRect();c
 function addSnowballAnger(ms){snowballAngerUntil=Math.min(Date.now()+120000,Math.max(Date.now(),snowballAngerUntil)+ms);}
 function launchSnowball(origin,velocity,manual=false){
  if(!origin||!velocity||diving||readingState!=='stowed'||frame.classList.contains('is-waving'))return;
- if(!manual&&(sleeping||walking||dancing))return;
+ if(!manual&&(sleeping||dancing))return;
  if(manual){wakeBuddy();stopWalking();}
  const ball=document.createElement('div');ball.className='snowball-projectile';stage.appendChild(ball);
  snowballProjectiles.push({el:ball,x:origin.x,y:origin.y,vx:velocity.x,vy:velocity.y,rotation:0,age:0,owner:manual?'player':'penguin',ignoreBuddyUntil:manual?.08:.32,dead:false});
@@ -524,6 +549,8 @@ function updateSnowballPhysics(now){
   if(p.dead)continue;
   const oldX=p.x,oldY=p.y;
   p.age+=dt;p.vy+=gravity*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
+  if(p.owner==='player'&&!p.defenceAttempted&&projectileThreatTime(p)!==null)attemptDefence(p);
+  if(p.owner==='player'&&spinning&&Math.hypot(p.x-(obstacle.left+obstacle.right)/2,p.y-(obstacle.top+obstacle.bottom)/2)<76){p.dead=true;p.el.remove();snowballImpact(p.x,p.y);continue;}
   p.rotation+=Math.hypot(p.vx,p.vy)*dt/7;
   p.el.style.left=p.x+'px';p.el.style.top=p.y+'px';
   p.el.style.transform='translate(-50%,-50%) rotate('+p.rotation+'deg)';
@@ -574,11 +601,22 @@ function finishSnowballGesture(e){
 }
 stage.addEventListener('pointerup',finishSnowballGesture);
 stage.addEventListener('pointercancel',e=>{if(snowballGesture){snowballGesture=null;if(heldSnowball)heldSnowball.remove();heldSnowball=null;stage.classList.remove('snowball-aiming');}});
+function projectileThreatTime(p){
+ const sr=stage.getBoundingClientRect(),pr=frame.getBoundingClientRect();
+ const rect={left:pr.left-sr.left+pr.width*.16-9,right:pr.left-sr.left+pr.width*.84+9,top:pr.top-sr.top+pr.height*.12-9,bottom:pr.top-sr.top+pr.height*.91+9};
+ const gravity=440;
+ for(let t=.035;t<=1.65;t+=.035){
+  const x=p.x+p.vx*t,y=p.y+p.vy*t+.5*gravity*t*t;
+  if(x<0||y<0||x>stage.clientWidth||y>stage.clientHeight)break;
+  if(x>=rect.left&&x<=rect.right&&y>=rect.top&&y<=rect.bottom)return t;
+ }
+ return null;
+}
 function getAimbotTarget(){
- const active=snowballProjectiles.filter(p=>!p.dead&&p.owner==='player');if(!active.length)return null;
- const sr=stage.getBoundingClientRect(),br=buddy.getBoundingClientRect(),ox=br.left-sr.left+br.width*.5,oy=br.top-sr.top+br.height*.22;
- const target=active.reduce((best,p)=>!best||Math.hypot(p.x-ox,p.y-oy)<Math.hypot(best.x-ox,best.y-oy)?p:best,null);
- return target;
+ const threats=snowballProjectiles.filter(p=>!p.dead&&p.owner==='player').map(p=>({p,time:projectileThreatTime(p)})).filter(x=>x.time!==null);
+ if(!threats.length)return null;
+ threats.sort((a,b)=>a.time-b.time);
+ return threats[0].p;
 }
 /* Snowball arena and equipment shop. */
 const SNOWBALL_ITEMS=[
@@ -602,7 +640,7 @@ function snowballBehaviour(now){
 
 
  const dt=Math.min(1.5,(now-snowballLoopAt)/1000);snowballLoopAt=now;
- const enabled=(snowballFightActive||appState.settings.autoBehaviour)&&!appState.settings.quietMode&&!appState.settings.reducedMotion&&!document.hidden&&$('statsOverlay').hidden&&!sleeping&&!walking&&!diving&&!dancing&&readingState==='stowed';
+ const enabled=(snowballFightActive||appState.settings.autoBehaviour)&&!appState.settings.quietMode&&!appState.settings.reducedMotion&&!document.hidden&&$('statsOverlay').hidden&&!sleeping&&!diving&&!dancing&&readingState==='stowed';
  if(!enabled){hoverAnnoyance=Math.max(0,hoverAnnoyance-dt*.45);return;}
  if(cursorPoint){const b=buddy.getBoundingClientRect(),r=stage.getBoundingClientRect(),px=b.left-r.left+b.width/2,py=b.top-r.top+b.height/2,distance=Math.hypot(cursorPoint.x-px,cursorPoint.y-py);
   if(distance<105){hoverAnnoyance=Math.min(4,hoverAnnoyance+dt);if(hoverAnnoyance>=3){addSnowballAnger(24000);hoverAnnoyance=0;}}else hoverAnnoyance=Math.max(0,hoverAnnoyance-dt*.7);}
