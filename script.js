@@ -27,7 +27,7 @@ let currentFrame='';
 function preload(src){const img=new Image();img.src=src;}
 const walkFrames=Array.from({length:8},(_,i)=>'./assets/walk%20animation/frame-'+(i+1)+'.png');
 const diveFrames=Array.from({length:8},(_,i)=>'./assets/dive/frame-'+(i+1)+'.png');
-const runFrames=Array.from({length:8},(_,i)=>'./assets/run/frame-'+(i+1)+'.png');
+const runFrames=Array.from({length:8},(_,i)=>'./assets/running/frame-'+(i+1)+'.png');
 const jumpFrames=Array.from({length:8},(_,i)=>'./assets/jump/frame-'+(i+1)+'.png');
 const spinFrames=Array.from({length:8},(_,i)=>'./assets/spin%20attack/frame-'+(i+1)+'.png');
 [...Object.values(gazeFrames),...blinkFrames,waveImage.src,reenterImage.src,...walkFrames,...runFrames,...jumpFrames,...spinFrames,...diveFrames].forEach(preload);
@@ -647,7 +647,8 @@ function snowballBehaviour(now){
  const angry=Date.now()<snowballAngerUntil;if(angry&&!snowballWasAngry)setMood('annoyed');snowballWasAngry=angry;
  if((snowballFightActive||angry)&&Date.now()-lastSnowballAt>=snowballFireInterval()){
   const target=snowballFightActive?getAimbotTarget():null;
-  lastSnowballAt=Date.now();if(target)throwAimbotAt(target);else throwSnowballAt(cursorPoint||{x:stage.clientWidth*.82,y:stage.clientHeight*.48},false);
+  if(snowballFightActive){if(target){lastSnowballAt=Date.now();throwAimbotAt(target);}}
+  else{lastSnowballAt=Date.now();throwSnowballAt(cursorPoint||{x:stage.clientWidth*.82,y:stage.clientHeight*.48},false);}
  }else if(!angry&&!snowballFightActive&&!sleeping&&$('mood').textContent==='annoyed')setMood('content');
 }
 requestAnimationFrame(snowballBehaviour);
