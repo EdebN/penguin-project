@@ -88,11 +88,34 @@
           <p class="stats-note">Preview statistics use only text entered in the typing test below. The native app will use optional local keyboard activity monitoring.</p>
         </section>
         <section class="menu-page igloo-page" data-page-content="igloo" hidden>
-          <div class="igloo-scene"><div class="igloo-snowcap"></div><div class="igloo-door"></div><div class="igloo-glow"></div></div>
-          <span class="ice-kicker">YOUR IGLOO</span>
-          <h3>A little place of your own.</h3>
-          <p>The igloo is still being built. Decoration, furniture and penguin comforts will live here later.</p>
-          <span class="coming-soon">UNDER CONSTRUCTION · KEEP YOUR COINS</span>
+          <div class="igloo-game-head">
+            <div><span class="ice-kicker">THE ICE CLIFF</span><h3>Make yourself at home.</h3><p>Type to restore energy, then dig out a room beneath the ice.</p></div>
+            <div class="igloo-resource"><span>ENERGY</span><b id="iglooEnergyText">40 / 40</b><div class="energy-track"><i id="iglooEnergyFill"></i></div></div>
+          </div>
+          <div class="cliff-wrap">
+            <div class="cliff-top"><span>EXCAVATED SPACE</span><b id="iglooProgress">4 / 96 tiles</b></div>
+            <div class="cliff-grid" id="cliffGrid" role="group" aria-label="Ice cliff excavation grid"></div>
+            <div class="cliff-legend"><span><i class="legend-ice"></i> Solid ice</span><span><i class="legend-open"></i> Excavated</span><span><i class="legend-furniture"></i> Furnished</span></div>
+          </div>
+          <div class="igloo-toolbar" role="toolbar" aria-label="Igloo tools">
+            <button class="igloo-tool active" type="button" data-igloo-tool="shovel"><span>⛏</span><b>Shovel</b><small>Dig the cliff</small></button>
+            <button class="igloo-tool" type="button" data-igloo-tool="furniture"><span>🪑</span><b>Furniture</b><small>Place your items</small></button>
+            <button class="igloo-tool" type="button" data-igloo-tool="upgrades"><span>⚙</span><b>Upgrades</b><small>Improve your kit</small></button>
+          </div>
+          <div class="igloo-panel" id="iglooShovelPanel">
+            <div class="igloo-panel-heading"><div><b>Ready to dig?</b><small>Choose an ice tile touching your cleared entrance.</small></div><span class="tool-stat" id="shovelPower">POWER 1</span></div>
+            <p class="igloo-message" id="iglooMessage" aria-live="polite">Your little entrance is already carved out. Start expanding from there.</p>
+          </div>
+          <div class="igloo-panel" id="iglooFurniturePanel" hidden>
+            <div class="igloo-panel-heading"><div><b>Furniture workshop</b><small>Buy pieces, then select one and place it in an empty excavated tile.</small></div><span class="tool-stat" id="furnitureCount">0 OWNED</span></div>
+            <div class="furniture-shop" id="furnitureShop"></div>
+            <div class="furniture-inventory" id="furnitureInventory"></div>
+          </div>
+          <div class="igloo-panel" id="iglooUpgradesPanel" hidden>
+            <div class="igloo-panel-heading"><div><b>Equipment upgrades</b><small>Permanent improvements paid for with coins.</small></div></div>
+            <div class="upgrade-list" id="iglooUpgrades"></div>
+          </div>
+          <p class="igloo-footnote">Your excavation, energy, furniture and upgrades are saved in this browser.</p>
         </section>
       </div>
     </section>
