@@ -481,7 +481,7 @@ function launchSnowball(origin,velocity,manual=false){
 }
 function penguinLaunchOrigin(){
  const sr=stage.getBoundingClientRect(),br=frame.getBoundingClientRect();
- const spriteSize=spinning?128:153;
+ const spriteSize=153;
  return {x:br.left-sr.left+br.width*.5,y:br.top-sr.top+br.height*.5-spriteSize*.02};
 }
 function throwSnowballAt(point,manual=false){
