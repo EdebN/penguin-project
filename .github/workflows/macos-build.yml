@@ -19,22 +19,40 @@ permissions:
 
 jobs:
   build:
-    # Intel runner so the download works on Intel Macs, including older iMacs.
-    runs-on: macos-15-intel
+    name: Build ${{ matrix.label }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Golden Gate is Apple-silicon-only. This package is for the user's Mac.
+          - label: Apple Silicon (macOS 27+)
+            runner: macos-26
+            arch: arm64
+            artifact: Typing-Buddy-macOS-Apple-Silicon
+          # Separate Intel package for older Intel Macs running macOS 15 or earlier.
+          - label: Intel (macOS 13+)
+            runner: macos-15-intel
+            arch: x86_64
+            artifact: Typing-Buddy-macOS-Intel
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Show build environment
-        run: swift --version
+        run: |
+          swift --version
+          uname -m
 
       - name: Build release executable
-        run: swift build -c release --arch x86_64
+        run: swift build -c release --arch ${{ matrix.arch }}
 
       - name: Assemble Typing Buddy.app
+        env:
+          ARCH: ${{ matrix.arch }}
         run: |
           APP="dist/Typing Buddy.app"
           mkdir -p "$APP/Contents/MacOS"
-          cp ".build/x86_64-apple-macosx/release/TypingBuddy" "$APP/Contents/MacOS/TypingBuddy"
+          cp ".build/$ARCH-apple-macosx/release/TypingBuddy" "$APP/Contents/MacOS/TypingBuddy"
           cat > "$APP/Contents/Info.plist" <<'PLIST'
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -69,12 +87,12 @@ jobs:
       - name: Package app
         run: |
           cd dist
-          ditto -c -k --sequesterRsrc --keepParent "Typing Buddy.app" "Typing-Buddy-macOS-Intel.zip"
+          ditto -c -k --sequesterRsrc --keepParent "Typing Buddy.app" "${{ matrix.artifact }}.zip"
 
       - name: Upload downloadable app
         uses: actions/upload-artifact@v4
         with:
-          name: Typing-Buddy-macOS-Intel
-          path: dist/Typing-Buddy-macOS-Intel.zip
+          name: ${{ matrix.artifact }}
+          path: dist/${{ matrix.artifact }}.zip
           if-no-files-found: error
           retention-days: 30
