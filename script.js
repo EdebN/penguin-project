@@ -494,6 +494,7 @@ function updateSnowballPhysics(now){
   const hitsEdge=p.x<=radius||p.y<=radius||p.x>=w-radius||p.y>=h-radius;
   if(hitsBuddy||hitsEdge){p.dead=true;p.el.remove();snowballImpact(Math.max(4,Math.min(w-4,p.x)),Math.max(4,Math.min(h-4,p.y)));}
  }
+ // TODO(native macOS): also test the projectile path against other visible NSWindow frames; the browser preview cannot inspect desktop windows.
  // Snowballs collide with one another, so both sides of the fight can land a hit.
  for(let i=0;i<snowballProjectiles.length;i++){
   const a=snowballProjectiles[i];if(a.dead)continue;
