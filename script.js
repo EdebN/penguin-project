@@ -429,41 +429,26 @@ setInterval(behaviourDirector,15000);
 let cursorPoint=null,hoverAnnoyance=0,lastSnowballAt=0,snowballAngerUntil=0,recentSnowballErrors=0,recentSnowballKeys=0,snowballWasAngry=false;
 setInterval(()=>{recentSnowballErrors=Math.floor(recentSnowballErrors*.35);recentSnowballKeys=Math.floor(recentSnowballKeys*.35);},30000);
 let snowballGesture=null,heldSnowball=null;
+const snowballProjectiles=[];
 const snowballCooldown=()=>Math.max(5,Number(appState.settings.snowballCooldownSec)||18)*1000;
 stage.addEventListener('pointermove',e=>{const r=stage.getBoundingClientRect();cursorPoint={x:e.clientX-r.left,y:e.clientY-r.top};});
 function addSnowballAnger(ms){snowballAngerUntil=Math.min(Date.now()+120000,Math.max(Date.now(),snowballAngerUntil)+ms);}
-function throwSnowballAt(point,manual=false){
- if(!point||diving||readingState!=='stowed'||frame.classList.contains('is-waving'))return;
+function launchSnowball(origin,velocity,manual=false){
+ if(!origin||!velocity||diving||readingState!=='stowed'||frame.classList.contains('is-waving'))return;
  if(!manual&&(sleeping||walking||dancing))return;
  if(manual){wakeBuddy();stopWalking();}
- const stageRect=stage.getBoundingClientRect(),buddyRect=buddy.getBoundingClientRect();
- const startX=buddyRect.left-stageRect.left+buddyRect.width*.5;
- const startY=buddyRect.top-stageRect.top+buddyRect.height*.22;
- const targetX=Math.max(8,Math.min(stage.clientWidth-8,point.x));
- const targetY=Math.max(8,Math.min(stage.clientHeight-8,point.y));
  const ball=document.createElement('div');ball.className='snowball-projectile';stage.appendChild(ball);
- const dx=targetX-startX,dy=targetY-startY,distance=Math.hypot(dx,dy);
- const gravity=1120;
- // Choose a flight time from the distance, then solve the launch velocity so
- // gravity carries the snowball naturally into the selected target.
- const flightTime=Math.max(.38,Math.min(1.12,.38+distance/1150));
- const initialVy=(dy-.5*gravity*flightTime*flightTime)/flightTime;
- const initialVx=dx/flightTime;
- const started=performance.now();
- function fly(now){
-  const t=Math.min(flightTime,(now-started)/1000);
-  const x=startX+initialVx*t;
-  const y=startY+initialVy*t+.5*gravity*t*t;
-  const vx=initialVx,vy=initialVy+gravity*t;
-  const angle=Math.atan2(vy,vx)*180/Math.PI;
-  ball.style.left=x+'px';ball.style.top=y+'px';
-  ball.style.transform='translate(-50%,-50%) rotate('+(angle+t*520)+'deg)';
-  if(t<flightTime){requestAnimationFrame(fly);return;}
-  ball.remove();
-  snowballImpact(targetX,targetY);
- }
- requestAnimationFrame(fly);
+ snowballProjectiles.push({el:ball,x:origin.x,y:origin.y,vx:velocity.x,vy:velocity.y,rotation:0,age:0,dead:false});
  if(!manual){lastSnowballAt=Date.now();setTimeout(()=>{if(!sleeping&&Date.now()>=snowballAngerUntil)setMood('content');},1400);}
+}
+function throwSnowballAt(point,manual=false){
+ if(!point)return;
+ const sr=stage.getBoundingClientRect(),br=buddy.getBoundingClientRect();
+ const origin={x:br.left-sr.left+br.width*.5,y:br.top-sr.top+br.height*.22};
+ const dx=point.x-origin.x,dy=point.y-origin.y,distance=Math.hypot(dx,dy)||1;
+ // Automatic throws are aimed generally toward the cursor, but are not guided to it.
+ const speed=690;
+ launchSnowball(origin,{x:dx/distance*speed,y:dy/distance*speed-210},manual);
 }
 function snowballImpact(x,y){
  const burst=document.createElement('div');burst.className='snowball-impact';burst.style.left=x+'px';burst.style.top=y+'px';
@@ -489,12 +474,47 @@ function snowballImpact(x,y){
  }
  requestAnimationFrame(scatter);
 }
-// Hold on the stage, drag to aim, then release to throw. Clicking the penguin still opens its menu.
+let snowballPhysicsTime=performance.now();
+function updateSnowballPhysics(now){
+ requestAnimationFrame(updateSnowballPhysics);
+ const dt=Math.min(.04,Math.max(0,(now-snowballPhysicsTime)/1000));snowballPhysicsTime=now;
+ if(!snowballProjectiles.length)return;
+ const gravity=920,w=stage.clientWidth,h=stage.clientHeight,radius=7;
+ const sr=stage.getBoundingClientRect(),br=buddy.getBoundingClientRect();
+ const obstacle={left:br.left-sr.left-3,right:br.right-sr.left+3,top:br.top-sr.top-3,bottom:br.bottom-sr.top+3};
+ for(const p of snowballProjectiles){
+  if(p.dead)continue;
+  const oldX=p.x,oldY=p.y;
+  p.age+=dt;p.vy+=gravity*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
+  p.rotation+=Math.hypot(p.vx,p.vy)*dt/7;
+  p.el.style.left=p.x+'px';p.el.style.top=p.y+'px';
+  p.el.style.transform='translate(-50%,-50%) rotate('+p.rotation+'deg)';
+  // Ignore the companion collision briefly so an automatic throw can leave its body.
+  const hitsBuddy=p.age>.2&&p.x>=obstacle.left-radius&&p.x<=obstacle.right+radius&&p.y>=obstacle.top-radius&&p.y<=obstacle.bottom+radius;
+  const hitsEdge=p.x<=radius||p.y<=radius||p.x>=w-radius||p.y>=h-radius;
+  if(hitsBuddy||hitsEdge){p.dead=true;p.el.remove();snowballImpact(Math.max(4,Math.min(w-4,p.x)),Math.max(4,Math.min(h-4,p.y)));}
+ }
+ // Snowballs collide with one another, so both sides of the fight can land a hit.
+ for(let i=0;i<snowballProjectiles.length;i++){
+  const a=snowballProjectiles[i];if(a.dead)continue;
+  for(let j=i+1;j<snowballProjectiles.length;j++){
+   const b=snowballProjectiles[j];if(b.dead)continue;
+   if(Math.hypot(a.x-b.x,a.y-b.y)<=radius*2){
+    a.dead=b.dead=true;a.el.remove();b.el.remove();
+    snowballImpact((a.x+b.x)/2,(a.y+b.y)/2);break;
+   }
+  }
+ }
+ for(let i=snowballProjectiles.length-1;i>=0;i--)if(snowballProjectiles[i].dead)snowballProjectiles.splice(i,1);
+}
+requestAnimationFrame(updateSnowballPhysics);
+// Hold anywhere on the stage, drag in the direction you want to throw, then release.
 stage.addEventListener('pointerdown',e=>{
  if(e.button!==0||e.target.closest('#buddy,.stats-window,button,input,select,textarea'))return;
- const r=stage.getBoundingClientRect();snowballGesture={pointerId:e.pointerId};
+ const r=stage.getBoundingClientRect(),origin={x:e.clientX-r.left,y:e.clientY-r.top};
+ snowballGesture={pointerId:e.pointerId,origin};
  heldSnowball=document.createElement('div');heldSnowball.className='snowball-projectile snowball-held';stage.appendChild(heldSnowball);
- heldSnowball.style.left=(e.clientX-r.left)+'px';heldSnowball.style.top=(e.clientY-r.top)+'px';
+ heldSnowball.style.left=origin.x+'px';heldSnowball.style.top=origin.y+'px';
  stage.setPointerCapture(e.pointerId);stage.classList.add('snowball-aiming');e.preventDefault();
 });
 stage.addEventListener('pointermove',e=>{
@@ -503,9 +523,13 @@ stage.addEventListener('pointermove',e=>{
 });
 function finishSnowballGesture(e){
  if(!snowballGesture||snowballGesture.pointerId!==e.pointerId)return;
- const r=stage.getBoundingClientRect(),point={x:e.clientX-r.left,y:e.clientY-r.top};
+ const r=stage.getBoundingClientRect(),end={x:e.clientX-r.left,y:e.clientY-r.top};
+ const origin=snowballGesture.origin,dx=end.x-origin.x,dy=end.y-origin.y,length=Math.hypot(dx,dy);
  snowballGesture=null;if(heldSnowball){heldSnowball.remove();heldSnowball=null;}
- stage.classList.remove('snowball-aiming');throwSnowballAt(point,true);
+ stage.classList.remove('snowball-aiming');
+ if(length<14)return;
+ const speed=Math.min(1150,540+length*1.35);
+ launchSnowball(origin,{x:dx/length*speed,y:dy/length*speed},true);
 }
 stage.addEventListener('pointerup',finishSnowballGesture);
 stage.addEventListener('pointercancel',e=>{if(snowballGesture){snowballGesture=null;if(heldSnowball)heldSnowball.remove();heldSnowball=null;stage.classList.remove('snowball-aiming');}});
