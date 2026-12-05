@@ -23,7 +23,7 @@
         <div class="toggle-row"><div><b>WPM display</b><small>Show the floating counter</small></div><label class="switch"><input id="showWpm" type="checkbox" checked><span></span></label></div>
         <div class="section-heading second"><span>02</span><h2>Try an interaction</h2></div>
         <div class="actions">
-          <button data-action="wave">Wave</button><button data-action="annoy" class="annoy-button">Annoy</button><button data-action="dance">Dance</button><button data-action="read" aria-pressed="false">Read</button><button data-action="dive">Dive</button><button data-action="walk" aria-pressed="false">Walk</button><button data-action="happy">Happy</button><button data-action="sleep">Sleep</button><button data-action="reset">Reset</button>
+          <button data-action="wave">Wave</button><button data-action="annoy" class="annoy-button">Annoy</button><button data-action="dance">Dance</button><button data-action="read" aria-pressed="false">Read</button><button data-action="dive">Dive</button><button data-action="walk" aria-pressed="false">Walk</button><button data-action="run" aria-pressed="false">Run</button><button data-action="jump">Jump</button><button data-action="spin">Spin attack</button><button data-action="happy">Happy</button><button data-action="sleep">Sleep</button><button data-action="reset">Reset</button>
         </div>
         <p class="hint">These controls are for experimenting with the character presentation. They do not change your original artwork.</p>
       </aside>
@@ -34,7 +34,7 @@
           <div class="buddy" id="buddy">
             <div class="wpm-card" id="wpmCard"><strong id="wpmNumber">0</strong><span>AVG WPM</span></div>
             <div class="penguin-frame" id="penguinFrame">
-              <img id="walkAnimation" src="./assets/walk%20animation/frame-1.png" alt="" aria-hidden="true"><img id="danceAnimation" src="./assets/dancing/frame-1.png" alt="" aria-hidden="true"><img id="diveAnimation" src="./assets/dive/frame-1.png" alt="" aria-hidden="true"><img id="reenterAnimation" src="./assets/re-enter.webp" alt="" aria-hidden="true">
+              <img id="walkAnimation" src="./assets/walk%20animation/frame-1.png" alt="" aria-hidden="true"><img id="jumpAnimation" src="./assets/jump/frame-1.png" alt="" aria-hidden="true"><img id="spinAnimation" src="./assets/spin%20attack/frame-1.png" alt="" aria-hidden="true"><img id="danceAnimation" src="./assets/dancing/frame-1.png" alt="" aria-hidden="true"><img id="diveAnimation" src="./assets/dive/frame-1.png" alt="" aria-hidden="true"><img id="reenterAnimation" src="./assets/re-enter.webp" alt="" aria-hidden="true">
               <img id="penguinBase" src="./assets/penguin.png?v=6a368aa" loading="eager" decoding="sync" alt="Your original pixel-art penguin"><canvas id="penguin" width="51" height="51" aria-hidden="true"></canvas><img id="waveAnimation" src="./assets/The-fuzzy-penguin-chick-with-a-light-tan-body-and-dark-head-%20(1).webp" alt="" aria-hidden="true">
             </div>
             <div class="sleep-zs" id="sleepZs">z<span>z</span><i>z</i></div><div class="cosmetic" id="cosmetic"></div><div class="mood-line"><span class="mood-dot" id="moodDot"></span><div class="mood" id="mood">content</div></div>
@@ -82,7 +82,7 @@
         </section>
         <section class="menu-page snowball-page" data-page-content="snowball" hidden>
           <div class="page-intro"><span class="ice-kicker">THE SNOWBALL DEPARTMENT</span><h3>Snowball fight</h3><p>Outside a fight, the penguin only throws when annoyed. Start a fight to let it actively track incoming snowballs and return fire.</p></div>
-          <div class="fight-panel"><div class="fight-status"><span class="fight-status-dot" id="fightStatusDot"></span><div><b id="fightStatusTitle">Peace and quiet</b><small id="fightStatusCopy">No fight is active. Annoyance can still provoke a throw.</small></div></div><button type="button" class="fight-toggle" id="fightToggle">Start a snowball fight</button><small class="fight-tip">During a fight, drag on the stage to throw. The penguin predicts incoming snowball paths and tries to intercept them.</small></div>
+          <div class="fight-panel"><div class="fight-status"><span class="fight-status-dot" id="fightStatusDot"></span><div><b id="fightStatusTitle">Peace and quiet</b><small id="fightStatusCopy">No fight is active. Annoyance can still provoke a throw.</small></div></div><button type="button" class="fight-toggle" id="fightToggle">Start a snowball fight</button><small class="fight-tip">During a fight, drag on the stage to throw. The penguin only reacts to snowballs on a collision course. Its dodge or spin defence succeeds about half the time.</small></div>
           <section class="snowball-shop"><div class="shop-heading"><div><span class="ice-kicker">SPEND YOUR COINS</span><h3>Snowball shop</h3></div><span class="shop-wallet">✦ <b id="snowballShopCoins">0</b></span></div><div class="snowball-shop-grid" id="snowballShopGrid"></div><small class="shop-note">Purchases are saved in this browser. Equipment changes projectile speed and impact effects.</small></section>
         </section>
         <section class="menu-page" data-page-content="settings" hidden>
@@ -104,6 +104,6 @@
     </section>
     <footer><span>Typing Buddy · early design prototype</span><span>Local preview only · typed text is never stored</span></footer>
   </main>
-  <script src="script.js?v=snowball-aimfix-2"></script>
+  <script src="script.js?v=combat-movement-1"></script>
 </body>
 </html>
