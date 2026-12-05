@@ -253,3 +253,6 @@
 .snowball-aiming{cursor:crosshair}
 .snowball-held{z-index:32;width:15px;height:15px;transform:translate(-50%,-50%);box-shadow:0 0 0 4px #dff7ff22,0 2px 8px #06152288}
 .snowball-aiming .penguin-frame{filter:drop-shadow(0 0 4px #d8f4ff55)}
+
+.actions button.annoy-button{border-color:#8b5c58;color:#f0c2b8;background:#382a2b}
+.actions button.annoy-button:hover{border-color:#e39b8c;background:#503333}
