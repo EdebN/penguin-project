@@ -519,11 +519,11 @@ function launchSpinBurst(){
 }
 let nextBossShotAt=0,nextBossSpinAt=0,nextBossJumpAt=0,nextBossMoveAt=0,bossMoveMode='run',lastCursorForAim={x:0,y:0};
 function startBossFight(){
- const now=Date.now();dodgeStreak=0;dodgeCoinsThisRun=0;lastDodgeAt=now;renderDodgeHud();
+ const now=Date.now();dodgeStreak=0;dodgeCoinsThisRun=0;lastDodgeAt=now;renderDodgeHud();$('dodgeHud').classList.add('show');
  nextBossShotAt=now+450;nextBossSpinAt=now+9000;nextBossJumpAt=now+2800;nextBossMoveAt=now+6000;
  bossMoveMode='run';startWalking(true,145,'run');
 }
-function stopBossFight(){stopWalking();dodgeStreak=0;dodgeCoinsThisRun=0;renderDodgeHud();}
+function stopBossFight(){stopWalking();dodgeStreak=0;dodgeCoinsThisRun=0;renderDodgeHud();$('dodgeHud').classList.remove('show');}
 function updateBossDirector(now){
  if(!snowballFightActive)return;
  if(!walking)startWalking(true,bossMoveMode==='run'?145:68,bossMoveMode);
@@ -584,6 +584,7 @@ function segmentHitsRect(x1,y1,x2,y2,rect){
 function updateSnowballPhysics(now){
  requestAnimationFrame(updateSnowballPhysics);
  const dt=Math.min(.04,Math.max(0,(now-snowballPhysicsTime)/1000));snowballPhysicsTime=now;
+ if(dodgeStreak&&Date.now()-lastDodgeAt>3200){dodgeStreak=0;renderDodgeHud();}
  if(!snowballProjectiles.length)return;
  const gravity=440,w=stage.clientWidth,h=stage.clientHeight,radius=7;
  const sr=stage.getBoundingClientRect(),pr=frame.getBoundingClientRect();
@@ -623,7 +624,6 @@ function updateSnowballPhysics(now){
   }
  }
  for(let i=snowballProjectiles.length-1;i>=0;i--)if(snowballProjectiles[i].dead)snowballProjectiles.splice(i,1);
- if(dodgeStreak&&Date.now()-lastDodgeAt>3200){dodgeStreak=0;renderDodgeHud();}
 }
 requestAnimationFrame(updateSnowballPhysics);
 // Hold anywhere on the stage, drag in the direction you want to throw, then release.
