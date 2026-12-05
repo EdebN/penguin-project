@@ -439,7 +439,9 @@ function launchSnowball(origin,velocity,manual=false){
  if(!manual&&(sleeping||walking||dancing))return;
  if(manual){wakeBuddy();stopWalking();}
  const ball=document.createElement('div');ball.className='snowball-projectile';stage.appendChild(ball);
- snowballProjectiles.push({el:ball,x:origin.x,y:origin.y,vx:velocity.x,vy:velocity.y,rotation:0,age:0,ignoreBuddyUntil:manual?.08:.32,dead:false});
+ snowballProjectiles.push({el:ball,x:origin.x,y:origin.y,vx:velocity.x,vy:velocity.y,rotation:0,age:0,owner:manual?'player':'penguin',ignoreBuddyUntil:manual?.08:.32,dead:false});
+ if(appState.settings.snowballOwned.includes('blue-ice'))ball.classList.add('is-blue-ice');
+ if(appState.settings.snowballOwned.includes('frost-trail'))ball.classList.add('has-frost-trail');
  if(!manual){lastSnowballAt=Date.now();setTimeout(()=>{if(!sleeping&&Date.now()>=snowballAngerUntil)setMood('content');},1400);}
 }
 function throwSnowballAt(point,manual=false){
@@ -542,7 +544,7 @@ function finishSnowballGesture(e){
 stage.addEventListener('pointerup',finishSnowballGesture);
 stage.addEventListener('pointercancel',e=>{if(snowballGesture){snowballGesture=null;if(heldSnowball)heldSnowball.remove();heldSnowball=null;stage.classList.remove('snowball-aiming');}});
 function getAimbotTarget(){
- const active=snowballProjectiles.filter(p=>!p.dead);if(!active.length)return cursorPoint;
+ const active=snowballProjectiles.filter(p=>!p.dead&&p.owner==='player');if(!active.length)return cursorPoint||{x:stage.clientWidth*.82,y:stage.clientHeight*.48};
  const sr=stage.getBoundingClientRect(),br=buddy.getBoundingClientRect(),ox=br.left-sr.left+br.width*.5,oy=br.top-sr.top+br.height*.22;
  const target=active.reduce((best,p)=>!best||Math.hypot(p.x-ox,p.y-oy)<Math.hypot(best.x-ox,best.y-oy)?p:best,null);
  const speed=1450*snowballGear.speed();let t=Math.hypot(target.x-ox,target.y-oy)/speed;
@@ -576,7 +578,7 @@ renderSnowballShop();
   if(distance<105){hoverAnnoyance=Math.min(4,hoverAnnoyance+dt);if(hoverAnnoyance>=3){addSnowballAnger(24000);hoverAnnoyance=0;}}else hoverAnnoyance=Math.max(0,hoverAnnoyance-dt*.7);}
  const angry=Date.now()<snowballAngerUntil;if(angry&&!snowballWasAngry)setMood('annoyed');snowballWasAngry=angry;
  if((snowballFightActive||angry)&&Date.now()-lastSnowballAt>=snowballFireInterval()){
-  const target=snowballFightActive?getAimbotTarget():cursorPoint;
+  const target=snowballFightActive?getAimbotTarget():(cursorPoint||{x:stage.clientWidth*.82,y:stage.clientHeight*.48});
   if(target){lastSnowballAt=Date.now();throwSnowballAt(target,false);}
  }else if(!angry&&!snowballFightActive&&!sleeping&&$('mood').textContent==='annoyed')setMood('content');
 }
