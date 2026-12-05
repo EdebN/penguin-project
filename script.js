@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
 const buddy=$('buddy'), frame=$('penguinFrame'), stage=$('stage');
-const base=$('penguinBase'), waveImage=$('waveAnimation');
-let sleeping=false, moodTimer=0,lastInput=0,waveTimer=0;
+const base=$('penguinBase'), waveImage=$('waveAnimation'), walkImage=$('walkAnimation');
+let sleeping=false, moodTimer=0,lastInput=0,waveTimer=0,walking=false,walkTimer=0,walkFrameTimer=0;
 let idleSince=Date.now(), idleStage=0, manuallySleeping=false;
 const moodLabels={content:'content',happy:'feeling chirpy',focused:'in the zone',sleepy:'getting sleepy',sleeping:'fast asleep'};
 function setMood(m){$('mood').textContent=moodLabels[m]||m;$('moodDot').dataset.mood=m;}
@@ -24,7 +24,7 @@ const blinkFrames=[
 const original='./assets/penguin.png';
 let currentFrame='';
 function preload(src){const img=new Image();img.src=src;}
-[...Object.values(gazeFrames),...blinkFrames,waveImage.src].forEach(preload);
+const walkFrames=Array.from({length:8},(_,i)=>'./assets/walk%20animation/frame-'+(i+1)+'.png');\n[...Object.values(gazeFrames),...blinkFrames,waveImage.src,...walkFrames].forEach(preload);
 function gazeAsset(){
   const x=gaze.x,y=gaze.y;
   if(x===0&&y===0)return original;
@@ -58,7 +58,7 @@ $('scale').addEventListener('input',e=>{$('scaleValue').value=e.target.value+'%'
 $('showWpm').addEventListener('change',e=>$('wpmCard').hidden=!e.target.checked);
 function react(label){const m=label==='typing away…'?'focused':label==='hello there'||label==='having a good day'?'happy':label==='quietly waiting'?'sleepy':'content';setMood(m);clearTimeout(moodTimer);moodTimer=setTimeout(()=>{if(!sleeping)setMood(lastInput&&Date.now()-lastInput<2500?'focused':'content');},2200);}
 function wakeBuddy(){sleeping=false;manuallySleeping=false;idleSince=Date.now();idleStage=0;buddy.classList.remove('sleeping');}
-function wave(){wakeBuddy();clearTimeout(waveTimer);frame.classList.add('is-waving');react('hello there');waveTimer=setTimeout(()=>frame.classList.remove('is-waving'),2600);}
+function wave(){wakeBuddy();stopWalking();clearTimeout(waveTimer);frame.classList.add('is-waving');react('hello there');playTone(620,.08);waveTimer=setTimeout(()=>frame.classList.remove('is-waving'),2600);}
 document.querySelectorAll('[data-action]').forEach(btn=>btn.addEventListener('click',()=>{
  const a=btn.dataset.action;
  if(a==='wave')wave();
@@ -110,7 +110,7 @@ let economy={coins:0,lifetimeChars:0,lifetimeMeasuredChars:0,lifetimeActiveMs:0,
 function saveEconomy(){localStorage.setItem(KEY,JSON.stringify(economy));}
 function lifetimeWpm(){return economy.lifetimeActiveMs>0?Math.round((economy.lifetimeMeasuredChars/5)/(economy.lifetimeActiveMs/60000)):0;}
 function refreshEconomy(){ $('coinBalance').textContent=economy.coins;$('homeCoins').textContent=economy.coins;$('homeWords').textContent=economy.lifetimeWords;$('homeAverage').textContent=lifetimeWpm()+' WPM';const words=Math.floor(economy.lifetimeChars/5),progress=words%100;$('goalProgress').textContent=progress+' / 100 words';$('goalFill').style.width=progress+'%';$('wpmNumber').textContent=lifetimeWpm();$('dashAverage').innerHTML=lifetimeWpm()+' <i>WPM</i>'; }
-function awardTyping(delta){const before=economy.lifetimeChars,oldWords=Math.floor(before/5);economy.lifetimeChars+=delta;const coins=Math.floor(economy.lifetimeChars/10)-Math.floor(before/10);economy.coins+=coins;saveEconomy();refreshEconomy();rechargeIgloo(delta);}
+function awardTyping(delta){const before=economy.lifetimeChars;economy.lifetimeChars+=delta;const coins=Math.floor(economy.lifetimeChars/10)-Math.floor(before/10);economy.coins+=coins;addXp(delta);saveEconomy();refreshEconomy();}
 function insertedText(oldText,newText){let start=0;while(start<oldText.length&&start<newText.length&&oldText[start]===newText[start])start++;let suffix=0;while(suffix<oldText.length-start&&suffix<newText.length-start&&oldText[oldText.length-1-suffix]===newText[newText.length-1-suffix])suffix++;return {at:start,text:newText.slice(start,newText.length-suffix)};}
 let previousAreaValue='';
 area.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const key=e.key;if(key===' ')economy.spacebarPresses++;if(key==='Backspace'||key==='Delete')economy.backspaces++;if(key.length===1){economy.keysPressed++;if(/^[a-z]$/i.test(key))economy.letterCounts[key.toLowerCase()]=(economy.letterCounts[key.toLowerCase()]||0)+1;}else if(key==='Enter'||key==='Tab')economy.keysPressed++;saveEconomy();});
@@ -145,138 +145,52 @@ openStats=function(){originalOpenStats();showMenuPage('home');};
 refreshEconomy();
 
 
-/* Persistent Igloo excavation, furniture placement and upgrades. */
-const IGLOO_KEY='typingBuddyIglooV1';
-const iglooDefault={open:[77,78,89,90],damage:{},placed:{},inventory:[],energy:40,upgrades:{shovel:0,tank:0,recharge:0,efficiency:0}};
-let iglooState;
-try{iglooState={...iglooDefault,...JSON.parse(localStorage.getItem(IGLOO_KEY)||'{}')};}catch{iglooState={...iglooDefault};}
-iglooState.open=Array.isArray(iglooState.open)?iglooState.open:iglooDefault.open.slice();
-iglooState.damage=iglooState.damage&&typeof iglooState.damage==='object'?iglooState.damage:{};
-iglooState.placed=iglooState.placed&&typeof iglooState.placed==='object'?iglooState.placed:{};
-iglooState.inventory=Array.isArray(iglooState.inventory)?iglooState.inventory:[];
-iglooState.upgrades={...iglooDefault.upgrades,...(iglooState.upgrades||{})};
-let iglooTool='shovel',selectedFurniture=null;
-const IGLOO_COLS=12,IGLOO_ROWS=8,IGLOO_DIG_COST=()=>Math.max(2,4-iglooState.upgrades.efficiency);
-const furnitureCatalog=[
- {id:'bed',name:'Snow-bed',icon:'🛏️',price:35,desc:'A soft place to sleep'},
- {id:'lamp',name:'Ice lantern',icon:'🏮',price:25,desc:'A little warm light'},
- {id:'chair',name:'Wooden chair',icon:'🪑',price:30,desc:'Somewhere to sit'},
- {id:'shelf',name:'Book shelf',icon:'📚',price:45,desc:'Keep your things tidy'},
- {id:'plant',name:'Tiny plant',icon:'🪴',price:40,desc:'A little bit of green'},
- {id:'crystal',name:'Blue crystal',icon:'💎',price:55,desc:'A glowing cave treasure'},
- {id:'rug',name:'Snowflake rug',icon:'❄️',price:30,desc:'Make the floor cosy'},
- {id:'fish',name:'Pocket aquarium',icon:'🐟',price:65,desc:'A tiny underwater friend'}
+
+
+// Persistent companion progression, challenges, insights and preferences.
+const APP_KEY='typingBuddyCompanionV2';
+const loadApp=()=>{try{return JSON.parse(localStorage.getItem(APP_KEY)||'{}')}catch{return {}}};
+const priorApp=loadApp();
+let appState={xp:Number(priorApp.xp)||0,sessions:Number(priorApp.sessions)||0,history:Array.isArray(priorApp.history)?priorApp.history:[],settings:{sound:false,reducedMotion:false,highContrast:false,largeText:false,quietMode:false,...(priorApp.settings||{})},achievements:priorApp.achievements||{},daily:priorApp.daily||{}};
+let appLastInput=0,appLastLength=0;
+const localDay=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const challenges=[
+ {id:'words',title:'A few good paragraphs',description:'Type 100 words today.',target:100,unit:'words',xp:30,coins:15},
+ {id:'characters',title:'Keep the keys moving',description:'Type 500 characters today.',target:500,unit:'characters',xp:30,coins:15},
+ {id:'minutes',title:'A focused little session',description:'Spend 5 active minutes typing today.',target:5,unit:'minutes',xp:35,coins:20},
+ {id:'letters',title:'Letter explorer',description:'Type 200 letters today.',target:200,unit:'letters',xp:30,coins:15}
 ];
-const upgradeCatalog=[
- {id:'shovel',name:'Stronger shovel',icon:'⛏️',desc:'Break tougher ice in fewer swings',base:80,step:65},
- {id:'tank',name:'Larger energy tank',icon:'🔋',desc:'Increase maximum energy by 20',base:70,step:60},
- {id:'recharge',name:'Typing converter',icon:'⌨️',desc:'Get more energy from every character',base:90,step:75},
- {id:'efficiency',name:'Efficient swings',icon:'⚙️',desc:'Reduce energy cost per dig',base:110,step:90}
+function saveApp(){localStorage.setItem(APP_KEY,JSON.stringify(appState));}
+function addXp(chars){if(chars>0){appState.xp+=Math.max(1,Math.floor(chars/5));saveApp();}}
+function dailyChallenge(){const today=localDay();if(appState.daily.date!==today){const n=Math.floor(new Date().setHours(0,0,0,0)/86400000)%challenges.length;appState.daily={date:today,id:challenges[n].id,progress:0,activeMs:0,claimed:false,startWords:economy.lifetimeWords,startChars:economy.lifetimeChars};saveApp();}return challenges.find(x=>x.id===appState.daily.id)||challenges[0];}
+function finishChallenge(challenge){if(appState.daily.claimed)return;appState.daily.claimed=true;appState.xp+=challenge.xp;economy.coins+=challenge.coins;saveApp();saveEconomy();playTone(880,.16);if(!appState.settings.quietMode)setMood('happy');}
+function renderDaily(){const c=dailyChallenge(),p=Math.min(c.target,appState.daily.progress||0);$('dailyTitle').textContent=c.title;$('dailyDescription').textContent=c.description;$('dailyReward').textContent='+'+c.xp+' XP · +'+c.coins+' coins';$('dailyProgress').textContent=appState.daily.claimed?'Completed today':p+' / '+c.target+' '+c.unit;$('dailyFill').style.width=(p/c.target*100)+'%';}
+function updateDaily(){const c=dailyChallenge();if(appState.daily.claimed)return;let p=0;if(c.unit==='words')p=economy.lifetimeWords-(appState.daily.startWords||0);else if(c.unit==='characters')p=economy.lifetimeChars-(appState.daily.startChars||0);else if(c.unit==='letters')p=Object.values(economy.letterCounts).reduce((a,b)=>a+b,0)-(appState.daily.startLetters||0);else p=(appState.daily.activeMs||0)/60000;appState.daily.progress=Math.max(0,p);if(p>=c.target)finishChallenge(c);saveApp();renderDaily();}
+const achievements=[
+ ['first100','First hundred','Type 100 lifetime words.',()=>economy.lifetimeWords>=100],
+ ['words500','Getting into it','Type 500 lifetime words.',()=>economy.lifetimeWords>=500],
+ ['words1000','A thousand words','Type 1,000 lifetime words.',()=>economy.lifetimeWords>=1000],
+ ['speed40','Finding your pace','Reach 40 WPM in a session.',()=>window.typingBuddyPeak>=40],
+ ['speed60','Quick flippers','Reach 60 WPM in a session.',()=>window.typingBuddyPeak>=60],
+ ['letters26','Whole alphabet','Use all 26 letters.',()=>Object.keys(economy.letterCounts).length>=26],
+ ['coins100','Pocket change','Hold 100 coins.',()=>economy.coins>=100],
+ ['daily1','Daily regular','Complete a daily challenge.',()=>!!appState.daily.claimed]
 ];
-function saveIgloo(){localStorage.setItem(IGLOO_KEY,JSON.stringify(iglooState));}
-function iglooMaxEnergy(){return 40+iglooState.upgrades.tank*20;}
-function iglooPower(){return 1+iglooState.upgrades.shovel;}
-function rechargeIgloo(charsAdded){
- if(!iglooState)return;
- iglooState.energy=Math.min(iglooMaxEnergy(),iglooState.energy+charsAdded*(.5+iglooState.upgrades.recharge*.25));
- saveIgloo();updateIglooEnergy();
-}
-function updateIglooEnergy(){
- const text=$('iglooEnergyText'),fill=$('iglooEnergyFill');
- if(!text||!fill)return;
- const max=iglooMaxEnergy(),energy=Math.max(0,Math.min(max,iglooState.energy));
- text.textContent=Math.floor(energy)+' / '+max;
- fill.style.width=(energy/max*100)+'%';
-}
-function iglooIsOpen(index){return iglooState.open.includes(index);}
-function iglooAdjacent(index){
- const x=index%IGLOO_COLS,y=Math.floor(index/IGLOO_COLS);
- return [[x-1,y],[x+1,y],[x,y-1],[x,y+1]].some(([nx,ny])=>nx>=0&&nx<IGLOO_COLS&&ny>=0&&ny<IGLOO_ROWS&&iglooIsOpen(ny*IGLOO_COLS+nx));
-}
-function iglooTileHp(index){const row=Math.floor(index/IGLOO_COLS);return 1+Math.floor((IGLOO_ROWS-1-row)/3);}
-function renderIgloo(){
- const grid=$('cliffGrid');if(!grid)return;
- updateIglooEnergy();
- const openCount=iglooState.open.length;
- $('iglooProgress').textContent=openCount+' / '+(IGLOO_COLS*IGLOO_ROWS)+' tiles';
- $('shovelPower').textContent='POWER '+iglooPower()+' · '+IGLOO_DIG_COST()+' ENERGY';
- grid.innerHTML=Array.from({length:IGLOO_COLS*IGLOO_ROWS},(_,i)=>{
-  const isOpen=iglooIsOpen(i),placed=iglooState.placed[i],adjacent=iglooAdjacent(i),damage=Number(iglooState.damage[i]||0);
-  const entrance=[77,78,89,90].includes(i);
-  let cls='cliff-cell',inside='';
-  if(isOpen){cls+=' open';if(entrance)cls+=' entrance';if(placed){cls+=' furnished';const item=furnitureCatalog.find(x=>x.id===placed);inside='<span class="furniture-glyph">'+(item?item.icon:'?')+'</span>';}}
-  else if(damage){cls+=' damaged';}
-  const disabled=iglooTool==='shovel'?!(!isOpen&&adjacent):(!isOpen||(!placed&&!selectedFurniture));
-  const label=isOpen?(placed?'Placed '+placed:'Excavated space'):'Ice tile'+(adjacent?', dig here':'');
-  return '<button type="button" class="'+cls+'" data-igloo-cell="'+i+'" aria-label="'+label+'" '+(disabled?'disabled':'')+'>'+inside+'</button>';
- }).join('');
- $('furnitureCount').textContent=iglooState.inventory.length+' OWNED';
- $('furnitureShop').innerHTML=furnitureCatalog.map(item=>'<div class="furniture-card"><span class="furniture-art">'+item.icon+'</span><span class="furniture-copy"><b>'+item.name+'</b><small>'+item.desc+'</small></span><button type="button" data-buy-furniture="'+item.id+'" '+(economy.coins<item.price?'disabled':'')+'>✦ '+item.price+'</button></div>').join('');
- $('furnitureInventory').innerHTML=iglooState.inventory.length?iglooState.inventory.map((id,index)=>{const item=furnitureCatalog.find(x=>x.id===id);return item?'<button type="button" class="inventory-item '+(selectedFurniture===id?'selected':'')+'" data-select-furniture="'+index+'">'+item.icon+' '+item.name+'</button>':'';}).join(''):'<div class="inventory-empty">Your furniture bag is empty. Buy something above to get started.</div>';
- $('iglooUpgrades').innerHTML=upgradeCatalog.map(item=>{const level=iglooState.upgrades[item.id],cost=item.base+level*item.step;return '<div class="upgrade-card"><span class="furniture-art">'+item.icon+'</span><span class="furniture-copy"><b>'+item.name+' · Lv '+level+'</b><small>'+item.desc+'</small></span><button type="button" data-buy-upgrade="'+item.id+'" '+(economy.coins<cost?'disabled':'')+'>✦ '+cost+'</button></div>';}).join('');
- $('iglooMessage').textContent=selectedFurniture?'Selected '+(furnitureCatalog.find(x=>x.id===selectedFurniture)?.name||'furniture')+'. Choose an empty excavated tile to place it.':iglooTool==='shovel'?'Choose an ice tile touching your cleared entrance. Each swing uses '+IGLOO_DIG_COST()+' energy.':'Choose an item or upgrade above.';
-}
-function setIglooTool(tool){
- iglooTool=tool;selectedFurniture=null;
- document.querySelectorAll('[data-igloo-tool]').forEach(b=>b.classList.toggle('active',b.dataset.iglooTool===tool));
- $('iglooShovelPanel').hidden=tool!=='shovel';
- $('iglooFurniturePanel').hidden=tool!=='furniture';
- $('iglooUpgradesPanel').hidden=tool!=='upgrades';
- renderIgloo();
-}
-document.querySelectorAll('[data-igloo-tool]').forEach(button=>button.addEventListener('click',()=>setIglooTool(button.dataset.iglooTool)));
-$('cliffGrid').addEventListener('click',event=>{
- const button=event.target.closest('[data-igloo-cell]');if(!button)return;
- const index=Number(button.dataset.iglooCell),isOpen=iglooIsOpen(index),placed=iglooState.placed[index];
- if(iglooTool==='shovel'){
-  if(isOpen){$('iglooMessage').textContent='That space is already cleared. Pick a solid tile beside the cave.';return;}
-  if(!iglooAdjacent(index)){$('iglooMessage').textContent='You need to dig outward from an existing open space.';return;}
-  const cost=IGLOO_DIG_COST();
-  if(iglooState.energy<cost){$('iglooMessage').textContent='Not enough energy. Type in the typing test to recharge your shovel.';return;}
-  iglooState.energy-=cost;
-  const damage=Number(iglooState.damage[index]||0)+iglooPower(),hp=iglooTileHp(index);
-  if(damage>=hp){
-   delete iglooState.damage[index];iglooState.open.push(index);
-   const reward=3+Math.floor((IGLOO_ROWS-1-Math.floor(index/IGLOO_COLS))/2);
-   economy.coins+=reward;saveEconomy();refreshEconomy();
-   $('iglooMessage').textContent='Crack! You cleared a tile and found '+reward+' coins.';
-  }else{
-   iglooState.damage[index]=damage;
-   $('iglooMessage').textContent='Crack! That ice is tough. '+(hp-damage)+' more hit(s) to break it.';
-  }
-  saveIgloo();renderIgloo();return;
- }
- if(iglooTool==='furniture'){
-  if(!isOpen){$('iglooMessage').textContent='You need to excavate this space before furnishing it.';return;}
-  if(placed){
-   iglooState.inventory.push(placed);delete iglooState.placed[index];selectedFurniture=placed;
-   saveIgloo();renderIgloo();return;
-  }
-  if(!selectedFurniture){$('iglooMessage').textContent='Choose a piece of furniture from your inventory first.';return;}
-  iglooState.placed[index]=selectedFurniture;
-  const found=iglooState.inventory.indexOf(selectedFurniture);if(found>=0)iglooState.inventory.splice(found,1);
-  $('iglooMessage').textContent='Placed '+(furnitureCatalog.find(x=>x.id===selectedFurniture)?.name||'furniture')+'.';
-  selectedFurniture=null;saveIgloo();renderIgloo();
- }
-});
-$('furnitureShop').addEventListener('click',event=>{
- const button=event.target.closest('[data-buy-furniture]');if(!button)return;
- const item=furnitureCatalog.find(x=>x.id===button.dataset.buyFurniture);if(!item||economy.coins<item.price)return;
- economy.coins-=item.price;iglooState.inventory.push(item.id);saveEconomy();saveIgloo();refreshEconomy();renderIgloo();
- $('iglooMessage').textContent=item.name+' added to your furniture bag.';
-});
-$('furnitureInventory').addEventListener('click',event=>{
- const button=event.target.closest('[data-select-furniture]');if(!button)return;
- const item=iglooState.inventory[Number(button.dataset.selectFurniture)];if(!item)return;
- selectedFurniture=item;renderIgloo();
-});
-$('iglooUpgrades').addEventListener('click',event=>{
- const button=event.target.closest('[data-buy-upgrade]');if(!button)return;
- const item=upgradeCatalog.find(x=>x.id===button.dataset.buyUpgrade);if(!item)return;
- const level=iglooState.upgrades[item.id],cost=item.base+level*item.step;if(economy.coins<cost)return;
- economy.coins-=cost;iglooState.upgrades[item.id]++;
- if(item.id==='tank')iglooState.energy=Math.min(iglooMaxEnergy(),iglooState.energy+20);
- saveEconomy();saveIgloo();refreshEconomy();renderIgloo();
- $('iglooMessage').textContent=item.name+' upgraded to level '+iglooState.upgrades[item.id]+'.';
-});
-renderIgloo();
+function renderProgress(){const level=Math.floor(appState.xp/100)+1,part=appState.xp%100;$('levelNumber').textContent=level;$('levelName').textContent=level<3?'Getting started':level<6?'Regular typer':level<10?'Confident typist':'Keyboard natural';$('xpText').textContent=part+' / 100 XP';$('xpFill').style.width=part+'%';$('totalXp').textContent=appState.xp;$('achievementList').innerHTML=achievements.map(([id,title,desc])=>{const done=!!appState.achievements[id];return '<article class="achievement '+(done?'unlocked':'')+'"><span class="achievement-mark">'+(done?'✓':'✧')+'</span><div><b>'+title+'</b><small>'+desc+'</small></div><span class="achievement-status">'+(done?'UNLOCKED':'LOCKED')+'</span></article>';}).join('');}
+function checkAchievements(){let changed=false;for(const [id,, ,test] of achievements){if(!appState.achievements[id]&&test()){appState.achievements[id]=Date.now();changed=true;}}if(changed){saveApp();renderProgress();playTone(740,.12);}}
+function renderInsights(){const keyTotal=Math.max(1,economy.keysPressed),accuracy=Math.max(0,Math.round((1-economy.backspaces/keyTotal)*100));$('insightAccuracy').textContent=accuracy+'%';$('dashAccuracy').textContent=accuracy+'%';$('insightSession').textContent=(appState.sessions?Math.round(economy.lifetimeActiveMs/60000/appState.sessions):0)+' min';const letters=Object.entries(economy.letterCounts).sort((a,b)=>b[1]-a[1]);$('insightLetter').textContent=letters[0]?letters[0][0].toUpperCase():'—';const samples=window.typingBuddySamples||[];if(samples.length>2){const avg=samples.reduce((a,b)=>a+b,0)/samples.length,sd=Math.sqrt(samples.reduce((a,b)=>a+(b-avg)**2,0)/samples.length);$('insightConsistency').textContent=sd<6?'Steady':sd<13?'Variable':'Still finding a rhythm';}else $('insightConsistency').textContent='Not enough data';const max=letters.length?letters[0][1]:1;$('letterBars').innerHTML=letters.slice(0,8).map(([l,n])=>'<div class="letter-bar"><b>'+l.toUpperCase()+'</b><span><i style="width:'+(n/max*100)+'%"></i></span><small>'+n+'</small></div>').join('')||'<p>Start typing to build your letter profile.</p>';const days=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');return {label:d.toLocaleDateString(undefined,{weekday:'short'}),count:Number(appState.history.find(x=>x.date===k)?.chars||0)};});const maxDay=Math.max(1,...days.map(x=>x.count));$('activityBars').innerHTML=days.map(d=>'<div class="activity-day"><span>'+d.label+'</span><i><b style="height:'+(d.count/maxDay*100)+'%"></b></i><small>'+d.count+'</small></div>').join('');}
+function recordHistory(delta,elapsed){const day=localDay();let row=appState.history.find(x=>x.date===day);if(!row){row={date:day,chars:0,activeMs:0};appState.history.push(row);}row.chars+=delta;row.activeMs+=elapsed;appState.history=appState.history.slice(-30);saveApp();}
+function playTone(freq=520,duration=.06){if(!appState.settings.sound)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const ctx=new C(),osc=ctx.createOscillator(),gain=ctx.createGain();osc.frequency.value=freq;gain.gain.setValueAtTime(.03,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+duration);osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+duration);osc.onended=()=>ctx.close();}catch{}}
+function applySettings(){document.body.classList.toggle('high-contrast',appState.settings.highContrast);document.body.classList.toggle('large-text',appState.settings.largeText);for(const [id,key] of Object.entries({soundEnabled:'sound',reducedMotion:'reducedMotion',highContrast:'highContrast',largeText:'largeText',quietMode:'quietMode'}))$(id).checked=!!appState.settings[key];}
+for(const [id,key] of Object.entries({soundEnabled:'sound',reducedMotion:'reducedMotion',highContrast:'highContrast',largeText:'largeText',quietMode:'quietMode'}))$(id).addEventListener('change',e=>{appState.settings[key]=e.target.checked;saveApp();applySettings();if(key==='reducedMotion'||key==='quietMode'){stopWalking();scheduleWalk();}});
+$('exportData').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({version:2,economy,appState},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='typing-buddy-backup-'+localDay()+'.json';a.click();URL.revokeObjectURL(url);$('dataMessage').textContent='Backup exported.';});
+$('importData').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!data.economy||!data.appState)throw new Error('This is not a Typing Buddy backup.');economy={...economy,...data.economy};appState={...appState,...data.appState};saveEconomy();saveApp();applySettings();refreshEconomy();renderDaily();renderProgress();renderInsights();$('dataMessage').textContent='Backup imported.';}catch(err){$('dataMessage').textContent=err.message||'Could not import that backup.';}e.target.value='';});
+$('resetData').addEventListener('click',()=>{if(confirm('Reset all Typing Buddy preview data, including coins and achievements? Export a backup first if you want to keep it.')){localStorage.removeItem(KEY);localStorage.removeItem(APP_KEY);location.reload();}});
+function stopWalking(){if(!walking)return;walking=false;clearInterval(walkFrameTimer);frame.classList.remove('is-walking');}
+function startWalking(){if(appState.settings.reducedMotion||appState.settings.quietMode||walking||sleeping||frame.classList.contains('is-waving')||document.hidden||Date.now()-lastInput<8000)return;const box=stage.getBoundingClientRect(),r=buddy.getBoundingClientRect();if(box.width<250)return;const from=r.left-box.left+r.width/2,to=Math.max(95,Math.min(box.width-95,from+(Math.random()<.5?-1:1)*(90+Math.random()*140)));if(Math.abs(to-from)<40)return;walking=true;frame.classList.add('is-walking');frame.style.setProperty('--walk-direction',to<from?-1:1);let n=0;walkImage.src=walkFrames[0];clearInterval(walkFrameTimer);walkFrameTimer=setInterval(()=>{n=(n+1)%walkFrames.length;walkImage.src=walkFrames[n];},115);const start=performance.now(),duration=Math.abs(to-from)/65*1000;function move(now){if(!walking)return;const p=Math.min(1,(now-start)/duration),e=p*p*(3-2*p);buddy.style.left=(from+(to-from)*e)+'px';buddy.style.top='47%';buddy.style.transform='translate(-50%,-50%)';if(p<1)requestAnimationFrame(move);else stopWalking();}requestAnimationFrame(move);}
+function scheduleWalk(){clearTimeout(walkTimer);if(!appState.settings.reducedMotion&&!appState.settings.quietMode)walkTimer=setTimeout(()=>{startWalking();scheduleWalk();},14000+Math.random()*12000);}
+stage.addEventListener('pointerdown',stopWalking);document.addEventListener('visibilitychange',()=>{if(document.hidden)stopWalking();else scheduleWalk();});document.addEventListener('keydown',stopWalking,{passive:true});
+area.addEventListener('input',()=>{const now=Date.now(),len=area.value.length,delta=Math.max(0,len-appLastLength),elapsed=appLastInput&&now-appLastInput<2500?now-appLastInput:0;appLastLength=len;appLastInput=now;if(!appState.lastSessionDate||appState.lastSessionDate!==localDay()){appState.sessions++;appState.lastSessionDate=localDay();}if(delta){recordHistory(delta,elapsed);if(appState.daily.id==='minutes'&&!appState.daily.claimed)appState.daily.activeMs=(appState.daily.activeMs||0)+elapsed;updateDaily();}renderInsights();checkAchievements();});
+document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.page==='insights')renderInsights();if(b.dataset.page==='progress')renderProgress();if(b.dataset.page==='home')renderDaily();}));
+const priorOpenStats=openStats;openStats=function(){priorOpenStats();renderDaily();renderProgress();renderInsights();};
+applySettings();renderDaily();renderProgress();renderInsights();checkAchievements();scheduleWalk();
