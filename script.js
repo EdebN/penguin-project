@@ -332,6 +332,8 @@ function startWalking(manual=false,speed=65,mode='walk'){
  walkRaf=requestAnimationFrame(move);
 }
 function playCombatAnimation(kind){
+ // The spin attack is a boss-fight move, never a normal wandering behaviour.
+ if(kind==='spin'&&!snowballFightActive)return false;
  if(diving||readingState!=='stowed'||sleeping||dancing||Date.now()<combatCooldownUntil)return false;
  wakeBuddy();const isJump=kind==='jump';const frames=isJump?jumpFrames:spinFrames;
  if(isJump&&jumping||!isJump&&spinning)return false;
