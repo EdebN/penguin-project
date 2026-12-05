@@ -461,12 +461,12 @@ function throwAimbotAt(projectile){
  let t=Math.max(.08,Math.hypot(projectile.x-origin.x,projectile.y-origin.y)/speed);
  let target={x:projectile.x,y:projectile.y};
  for(let i=0;i<12;i++){
-  target={x:projectile.x+projectile.vx*t,y:projectile.y+projectile.vy*t};
+  target={x:projectile.x+projectile.vx*t,y:projectile.y+projectile.vy*t+.5*gravity*t*t};
   const dx=target.x-origin.x,dy=target.y-origin.y-.5*gravity*t*t;
   const next=Math.max(.06,Math.hypot(dx,dy)/speed);
   if(Math.abs(next-t)<.0005){t=next;break;}t=next;
  }
- target={x:projectile.x+projectile.vx*t,y:projectile.y+projectile.vy*t};
+ target={x:projectile.x+projectile.vx*t,y:projectile.y+projectile.vy*t+.5*gravity*t*t};
  const variance=Math.max(0,Math.min(35,Number(appState.settings.snowballAimVariance)||0))/100;
  const missX=(Math.random()-.5)*frame.getBoundingClientRect().width*variance;
  const missY=(Math.random()-.5)*frame.getBoundingClientRect().height*variance;
