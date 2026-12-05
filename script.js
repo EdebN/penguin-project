@@ -354,7 +354,10 @@ function applyNeedElapsed(now=Date.now()){
  const elapsed=Math.max(0,Math.min(7*86400000,now-appState.needsUpdatedAt));
  if(appState.settings.needsEnabled&&elapsed>0){
   const hours=elapsed/3600000;
-  for(const def of NEED_DEFINITIONS)appState.needs[def.id]=clampNeed(appState.needs[def.id]-def.decay*hours);
+  for(const def of NEED_DEFINITIONS){
+   const change=def.id==='rest'&&sleeping?8*hours:-def.decay*hours;
+   appState.needs[def.id]=clampNeed(appState.needs[def.id]+change);
+  }
  }
  appState.needsUpdatedAt=now;
 }
@@ -384,7 +387,7 @@ function renderNeeds(){
 function performNeedAction(action){
  wakeBuddy();stopWalking();
  if(action==='feed'){changeNeeds({hunger:34,happiness:5,comfort:2});react('having a good day');}
- if(action==='play'){changeNeeds({play:30,happiness:13,social:7,rest:-8});playDance(false);}
+ if(action==='play'){changeNeeds({play:30,happiness:13,social:7,rest:-8});playDance(true);}
  if(action==='pet'){changeNeeds({social:24,happiness:11,comfort:5});wave();}
  if(action==='groom'){changeNeeds({cleanliness:38,comfort:7,happiness:3});setMood('content');}
 }
