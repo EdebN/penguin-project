@@ -420,3 +420,49 @@ for(const [id,key] of Object.entries({autoBehaviour:'autoBehaviour',needsEnabled
 $('behaviourFrequency').addEventListener('input',e=>{appState.settings.behaviourFrequency=Number(e.target.value);$('behaviourFrequencyValue').textContent=e.target.value+'%';saveApp();});
 applyNeedElapsed();applyBehaviourSettings();
 setInterval(behaviourDirector,15000);
+
+
+// Mischievous snowball retaliation: prolonged cursor hovering builds annoyance.
+let cursorPoint=null,hoverAnnoyance=0,lastAnnoyanceTick=performance.now(),lastSnowballAt=0;
+stage.addEventListener('pointermove',e=>{const r=stage.getBoundingClientRect();cursorPoint={x:e.clientX-r.left,y:e.clientY-r.top};});
+function throwSnowball(){
+ if(!cursorPoint||sleeping||walking||diving||dancing||readingState!=='stowed'||frame.classList.contains('is-waving'))return;
+ const stageRect=stage.getBoundingClientRect(),buddyRect=buddy.getBoundingClientRect();
+ const startX=buddyRect.left-stageRect.left+buddyRect.width*.5;
+ const startY=buddyRect.top-stageRect.top+buddyRect.height*.22;
+ const targetX=Math.max(8,Math.min(stage.clientWidth-8,cursorPoint.x));
+ const targetY=Math.max(8,Math.min(stage.clientHeight-8,cursorPoint.y));
+ const ball=document.createElement('div');ball.className='snowball-projectile';stage.appendChild(ball);
+ const started=performance.now(),duration=760;
+ const dx=targetX-startX,dy=targetY-startY;
+ function fly(now){
+  const t=Math.min(1,(now-started)/duration),ease=1-Math.pow(1-t,2);
+  const x=startX+dx*ease,y=startY+dy*ease-Math.sin(t*Math.PI)*Math.min(95,Math.abs(dx)*.16+42);
+  ball.style.left=x+'px';ball.style.top=y+'px';ball.style.transform='translate(-50%,-50%) rotate('+(t*540)+'deg)';
+  if(t<1){requestAnimationFrame(fly);return;}
+  ball.remove();snowballImpact(targetX,targetY);
+ }
+ requestAnimationFrame(fly);
+ lastSnowballAt=Date.now();hoverAnnoyance=0;setMood('content');
+}
+function snowballImpact(x,y){
+ const burst=document.createElement('div');burst.className='snowball-impact';burst.style.left=x+'px';burst.style.top=y+'px';
+ for(let i=0;i<7;i++){const flake=document.createElement('i');const angle=(Math.PI*2*i/7),distance=18+(i%3)*7;flake.style.setProperty('--flake-x',Math.cos(angle)*distance+'px');flake.style.setProperty('--flake-y',Math.sin(angle)*distance+'px');burst.appendChild(flake);}
+ stage.appendChild(burst);setTimeout(()=>burst.remove(),520);
+}
+let snowballLoopAt=performance.now();
+function snowballBehaviour(now){
+ requestAnimationFrame(snowballBehaviour);
+ const dt=Math.min(1.5,(now-snowballLoopAt)/1000);snowballLoopAt=now;
+ const enabled=appState.settings.autoBehaviour&&!appState.settings.quietMode&&!appState.settings.reducedMotion&&!document.hidden&&!$('statsOverlay').classList.contains('open')&&!sleeping&&!walking&&!diving&&!dancing&&readingState==='stowed';
+ if(!enabled||!cursorPoint){hoverAnnoyance=Math.max(0,hoverAnnoyance-dt*.45);return;}
+ const b=buddy.getBoundingClientRect(),r=stage.getBoundingClientRect();
+ const px=b.left-r.left+b.width/2,py=b.top-r.top+b.height/2;
+ const distance=Math.hypot(cursorPoint.x-px,cursorPoint.y-py);
+ if(distance<105){hoverAnnoyance=Math.min(5,hoverAnnoyance+dt);}
+ else hoverAnnoyance=Math.max(0,hoverAnnoyance-dt*.7);
+ if(hoverAnnoyance>=4.5&&Date.now()-lastSnowballAt>18000){
+  lastSnowballAt=Date.now();setMood('annoyed');throwSnowball();
+ }
+}
+requestAnimationFrame(snowballBehaviour);
