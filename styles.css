@@ -140,3 +140,30 @@
 .upgrade-card{align-items:flex-start;flex-wrap:wrap}.upgrade-card .furniture-copy{min-height:34px}.upgrade-card button{margin-left:auto}
 .igloo-footnote{margin:10px 2px 0;color:#82a8ba;font-size:8px;line-height:1.5;text-align:center}
 @media(max-width:560px){.igloo-game-head{align-items:stretch;flex-direction:column}.igloo-resource{width:100%;flex-basis:auto}.cliff-grid{grid-template-rows:repeat(8,25px);gap:2px;padding:3px}.cliff-cell .furniture-glyph{font-size:15px}.furniture-shop,.furniture-inventory,.upgrade-list{grid-template-columns:1fr}.igloo-panel{padding:10px}}
+
+
+/* Keep the dashboard usable when a menu page is taller than the viewport. */
+.stats-overlay{
+  overflow-y:auto;
+  overflow-x:hidden;
+  place-items:start center;
+  padding:16px;
+  -webkit-overflow-scrolling:touch;
+}
+.stats-window{
+  width:min(620px,100%);
+  max-height:none;
+  min-height:0;
+  margin:auto;
+  overflow:visible;
+}
+.ice-window{
+  max-height:none;
+}
+.menu-page{
+  min-width:0;
+}
+@media(max-width:700px){
+  .stats-overlay{padding:8px;align-items:start}
+  .stats-window{padding:16px}
+}
