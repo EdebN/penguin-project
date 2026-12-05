@@ -23,7 +23,7 @@
         <div class="toggle-row"><div><b>WPM display</b><small>Show the floating counter</small></div><label class="switch"><input id="showWpm" type="checkbox" checked><span></span></label></div>
         <div class="section-heading second"><span>02</span><h2>Try an interaction</h2></div>
         <div class="actions">
-          <button data-action="wave">Wave</button><button data-action="dive">Dive</button><button data-action="walk" aria-pressed="false">Walk</button><button data-action="happy">Happy</button><button data-action="sleep">Sleep</button><button data-action="reset">Reset</button>
+          <button data-action="wave">Wave</button><button data-action="read" aria-pressed="false">Read</button><button data-action="dive">Dive</button><button data-action="walk" aria-pressed="false">Walk</button><button data-action="happy">Happy</button><button data-action="sleep">Sleep</button><button data-action="reset">Reset</button>
         </div>
         <p class="hint">These controls are for experimenting with the character presentation. They do not change your original artwork.</p>
       </aside>
@@ -59,7 +59,7 @@
         </nav>
         <section class="menu-page active" data-page-content="home">
           <div class="home-hero"><span class="ice-kicker">WELCOME BACK</span><h3>Your tiny typing companion.</h3><p>Your penguin keeps you company while you work. Typing earns coins and experience, without turning your desktop into another productivity guilt machine.</p>
-            <div class="home-summary"><div><small>LIFETIME WORDS</small><b id="homeWords">0</b></div><div><small>AVERAGE SPEED</small><b id="homeAverage">0 WPM</b></div><div><small>COINS</small><b>✦ <span id="homeCoins">0</span></b></div></div>
+            <div class="home-widget-toolbar"><span class="ice-kicker">YOUR OVERVIEW</span><button type="button" id="editHomeWidgets" aria-expanded="false">Edit widgets</button></div><div class="home-widgets" id="homeWidgets"></div><div class="home-widget-editor" id="homeWidgetEditor" hidden><b>Choose the stats shown on Home</b><div id="homeWidgetChoices"></div><small>Changes are saved automatically.</small></div>
             <div class="daily-card"><div class="daily-card-top"><span class="ice-kicker">TODAY'S CHALLENGE</span><b id="dailyReward">+30 XP · +15 coins</b></div><h4 id="dailyTitle">A little typing goes a long way</h4><p id="dailyDescription">Type 100 words today.</p><div class="goal-track"><span id="dailyFill"></span></div><small id="dailyProgress">0 / 100 words</small></div>
             <button class="ice-primary" type="button" data-page="stats">View typing stats <span>↗</span></button>
           </div><p class="home-footnote">Coins remain yours. Progress is stored locally in this browser.</p>
@@ -88,6 +88,9 @@
             <label class="setting-row"><span><b>High contrast</b><small>Increase borders and text contrast.</small></span><input id="highContrast" type="checkbox"></label>
             <label class="setting-row"><span><b>Larger interface text</b><small>Increase menu text size.</small></span><input id="largeText" type="checkbox"></label>
             <label class="setting-row"><span><b>Quiet companion</b><small>Keep the penguin calm and disable automatic reactions.</small></span><input id="quietMode" type="checkbox"></label>
+            <label class="setting-row"><span><b>End a typing session after</b><small>Time without typing before the current session is closed.</small></span><select id="sessionTimeout"><option value="30">30 seconds</option><option value="60" selected>1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select></label>
+            <div class="setting-row setting-column"><span><b>Above the penguin's head</b><small>Choose which live information appears above him.</small></span><select id="overheadDisplay"><option value="wpm">Current WPM</option><option value="average">Lifetime average WPM</option><option value="peak">Session peak WPM</option><option value="coins">Coin balance</option><option value="mood">Mood</option><option value="status">Typing status</option><option value="off">Nothing</option></select></div>
+            <label class="setting-row"><span><b>Custom display label</b><small>Optional label shown beside the selected value.</small></span><input id="overheadLabel" type="text" maxlength="18" placeholder="Use the default label"></label>
           </div>
           <div class="data-tools"><b>Your data</b><p>Export a backup of your typing totals, coins, XP, settings and achievements. Everything stays in this browser unless you export it.</p><div><button type="button" id="exportData">Export backup</button><label class="file-button">Import backup<input id="importData" type="file" accept="application/json"></label><button type="button" id="resetData" class="danger-button">Reset preview data</button></div><small id="dataMessage" aria-live="polite"></small></div>
           <p class="stats-note">No webpage can reliably watch typing in other apps. The browser preview only counts the text box above. Native keyboard monitoring requires explicit macOS permission.</p>
