@@ -239,14 +239,6 @@
  box-shadow:0 2px 5px #06152266, inset -2px -2px 0 #8bbdd455;
  image-rendering:pixelated;
 }
-.snowball-impact{position:absolute;z-index:31;width:1px;height:1px;pointer-events:none}
-.snowball-impact i{
- position:absolute;left:0;top:0;width:6px;height:6px;border-radius:1px;
- background:#e9f9ff;box-shadow:0 0 5px #bcecff;
- animation:snowflake-burst .48s ease-out forwards;
-}
-@keyframes snowflake-burst{
- from{opacity:1;transform:translate(0,0) scale(1)}
  to{opacity:0;transform:translate(var(--flake-x),var(--flake-y)) scale(.45)}
 }
 
@@ -273,3 +265,11 @@
 
 .snowball-projectile.is-blue-ice{background:radial-gradient(circle at 28% 22%,#fff 0 20%,#9deaff 24% 62%,#438cb8 72% 100%);border-color:#d6f7ff;box-shadow:0 0 8px #75d9ff99,inset -2px -2px 0 #367fa055}
 .snowball-projectile.has-frost-trail:before{content:"";position:absolute;right:8px;top:3px;width:22px;height:7px;background:linear-gradient(90deg,#dffaffaa,transparent);filter:blur(3px);transform:rotate(-12deg);pointer-events:none}
+
+.snowball-impact{position:absolute;z-index:34;width:1px;height:1px;pointer-events:none}
+.snowball-impact i{position:absolute;left:0;top:0;width:5px;height:5px;border-radius:2px;background:radial-gradient(circle at 30% 25%,#fff,#d9f4ff 62%,#8fc6df);box-shadow:0 0 8px #c9efff99;will-change:transform,opacity}
+.snowball-impact i.large-flake{border-radius:1px;box-shadow:0 0 12px #e9fbff}
+.snow-puff{position:absolute;left:0;top:0;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle,#fff 0 10%,#e4f7ff 42%,#acd9eb88 70%,transparent 74%);opacity:.9;animation:snow-puff-expand .52s ease-out forwards;transform:translate(var(--puff-x),var(--puff-y)) scale(.25)}
+.snow-ring{position:absolute;left:0;top:0;width:18px;height:18px;border:2px solid #e9faff;border-radius:50%;transform:translate(-50%,-50%) scale(.2);opacity:.8;animation:snow-ring-expand .42s ease-out forwards;box-shadow:0 0 9px #bcecff}
+@keyframes snow-puff-expand{0%{opacity:.95}100%{opacity:0;transform:translate(var(--puff-x),var(--puff-y)) scale(2.5)}}
+@keyframes snow-ring-expand{0%{opacity:.9;transform:translate(-50%,-50%) scale(.2)}100%{opacity:0;transform:translate(-50%,-50%) scale(4.5)}}
