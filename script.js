@@ -66,6 +66,7 @@ function wave(){if(diving||readingState!=='stowed')return;wakeBuddy();stopWalkin
 document.querySelectorAll('[data-action]').forEach(btn=>btn.addEventListener('click',()=>{
  const a=btn.dataset.action;
  if(a==='wave')wave();
+ if(a==='annoy'){wakeBuddy();addSnowballAnger(60000);setMood('annoyed');}
  if(a==='dance')playDance(true);
  if(a==='read')toggleReading();
  if(a==='dive')playDive();
@@ -438,7 +439,7 @@ function launchSnowball(origin,velocity,manual=false){
  if(!manual&&(sleeping||walking||dancing))return;
  if(manual){wakeBuddy();stopWalking();}
  const ball=document.createElement('div');ball.className='snowball-projectile';stage.appendChild(ball);
- snowballProjectiles.push({el:ball,x:origin.x,y:origin.y,vx:velocity.x,vy:velocity.y,rotation:0,age:0,dead:false});
+ snowballProjectiles.push({el:ball,x:origin.x,y:origin.y,vx:velocity.x,vy:velocity.y,rotation:0,age:0,ignoreBuddyUntil:manual?.08:.32,dead:false});
  if(!manual){lastSnowballAt=Date.now();setTimeout(()=>{if(!sleeping&&Date.now()>=snowballAngerUntil)setMood('content');},1400);}
 }
 function throwSnowballAt(point,manual=false){
@@ -475,13 +476,19 @@ function snowballImpact(x,y){
  requestAnimationFrame(scatter);
 }
 let snowballPhysicsTime=performance.now();
+function segmentHitsRect(x1,y1,x2,y2,rect){
+ const dx=x2-x1,dy=y2-y1;let t0=0,t1=1;
+ const clip=(p,q)=>{if(p===0)return q>=0;const t=q/p;if(p<0){if(t>t1)return false;if(t>t0)t0=t;}else{if(t<t0)return false;if(t<t1)t1=t;}return true;};
+ return clip(-dx,x1-rect.left)&&clip(dx,rect.right-x1)&&clip(-dy,y1-rect.top)&&clip(dy,rect.bottom-y1)&&t0<=t1;
+}
 function updateSnowballPhysics(now){
  requestAnimationFrame(updateSnowballPhysics);
  const dt=Math.min(.04,Math.max(0,(now-snowballPhysicsTime)/1000));snowballPhysicsTime=now;
  if(!snowballProjectiles.length)return;
- const gravity=920,w=stage.clientWidth,h=stage.clientHeight,radius=7;
- const sr=stage.getBoundingClientRect(),br=buddy.getBoundingClientRect();
- const obstacle={left:br.left-sr.left-3,right:br.right-sr.left+3,top:br.top-sr.top-3,bottom:br.bottom-sr.top+3};
+ const gravity=520,w=stage.clientWidth,h=stage.clientHeight,radius=7;
+ const sr=stage.getBoundingClientRect(),pr=frame.getBoundingClientRect();
+ // Use the penguin sprite itself, not the much larger wrapper containing its WPM label and mood.
+ const obstacle={left:pr.left-sr.left+pr.width*.16-radius,right:pr.left-sr.left+pr.width*.84+radius,top:pr.top-sr.top+pr.height*.12-radius,bottom:pr.top-sr.top+pr.height*.91+radius};
  for(const p of snowballProjectiles){
   if(p.dead)continue;
   const oldX=p.x,oldY=p.y;
@@ -489,12 +496,12 @@ function updateSnowballPhysics(now){
   p.rotation+=Math.hypot(p.vx,p.vy)*dt/7;
   p.el.style.left=p.x+'px';p.el.style.top=p.y+'px';
   p.el.style.transform='translate(-50%,-50%) rotate('+p.rotation+'deg)';
-  // Ignore the companion collision briefly so an automatic throw can leave its body.
-  const hitsBuddy=p.age>.2&&p.x>=obstacle.left-radius&&p.x<=obstacle.right+radius&&p.y>=obstacle.top-radius&&p.y<=obstacle.bottom+radius;
+  // Swept collision avoids fast snowballs tunnelling through the penguin between animation frames.
+  const hitsBuddy=p.age>p.ignoreBuddyUntil&&segmentHitsRect(oldX,oldY,p.x,p.y,obstacle);
   const hitsEdge=p.x<=radius||p.y<=radius||p.x>=w-radius||p.y>=h-radius;
   if(hitsBuddy||hitsEdge){p.dead=true;p.el.remove();snowballImpact(Math.max(4,Math.min(w-4,p.x)),Math.max(4,Math.min(h-4,p.y)));}
  }
- // TODO(native macOS): also test the projectile path against other visible NSWindow frames; the browser preview cannot inspect desktop windows.
+ // TODO(native macOS): test projectile paths against other visible NSWindow frames; the browser preview cannot inspect desktop windows.
  // Snowballs collide with one another, so both sides of the fight can land a hit.
  for(let i=0;i<snowballProjectiles.length;i++){
   const a=snowballProjectiles[i];if(a.dead)continue;
@@ -529,7 +536,7 @@ function finishSnowballGesture(e){
  snowballGesture=null;if(heldSnowball){heldSnowball.remove();heldSnowball=null;}
  stage.classList.remove('snowball-aiming');
  if(length<14)return;
- const speed=Math.min(1150,540+length*1.35);
+ const speed=Math.min(1500,820+length*1.15);
  launchSnowball(origin,{x:dx/length*speed,y:dy/length*speed},true);
 }
 stage.addEventListener('pointerup',finishSnowballGesture);
