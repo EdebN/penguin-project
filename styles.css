@@ -296,5 +296,5 @@
 .dodge-hud small b{color:#f5d99a}
 .dodge-hud.is-hot{border-color:#f2d28b;box-shadow:0 0 18px #f2d28b33}
 
-/* The spin attack artwork is authored on a 128×128 canvas, not the normal 153px display canvas. */
-.penguin-frame #spinAnimation{width:128px;height:128px;left:50%;top:50%;inset:auto;transform:translate(-50%,-50%);object-fit:contain}
+/* The spin source is 128×128, but scale it to the normal 153px on-screen penguin size. */
+.penguin-frame #spinAnimation{width:153px;height:153px;left:50%;top:50%;inset:auto;transform:translate(-50%,-50%);object-fit:contain}
