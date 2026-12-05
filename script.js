@@ -345,7 +345,7 @@ appState.settings.autoBehaviour=appState.settings.autoBehaviour!==false;
 appState.settings.needsEnabled=appState.settings.needsEnabled!==false;
 appState.settings.autoDance=appState.settings.autoDance!==false;
 appState.settings.behaviourFrequency=Number.isFinite(Number(appState.settings.behaviourFrequency))?Number(appState.settings.behaviourFrequency):50;
-appState.settings.snowballCooldownSec=[5,10,18,30,45,60].includes(Number(appState.settings.snowballCooldownSec))?Number(appState.settings.snowballCooldownSec):18;
+appState.settings.snowballFireRate=Math.max(.25,Math.min(5,Number(appState.settings.snowballFireRate)||1.5));appState.settings.snowballOwned=Array.isArray(appState.settings.snowballOwned)?appState.settings.snowballOwned:[];
 let lastAutonomousAction=0,danceTimer=0,danceFrameTimer=0,dancing=false;
 const danceFrames=Array.from({length:8},(_,i)=>'./assets/dancing/frame-'+(i+1)+'.png');
 danceFrames.forEach(preload);
@@ -415,13 +415,13 @@ function applyBehaviourSettings(){
  $('autoDance').checked=!!appState.settings.autoDance;
  $('behaviourFrequency').value=String(appState.settings.behaviourFrequency);
  $('behaviourFrequencyValue').textContent=appState.settings.behaviourFrequency+'%';
- $('snowballCooldown').value=String(appState.settings.snowballCooldownSec);
+ $('snowballFireRate').value=String(appState.settings.snowballFireRate);$('snowballFireRateValue').textContent=appState.settings.snowballFireRate+' throws / second';
 }
 for(const [id,key] of Object.entries({autoBehaviour:'autoBehaviour',needsEnabled:'needsEnabled',autoDance:'autoDance'})){
  $(id).addEventListener('change',e=>{appState.settings[key]=e.target.checked;appState.needsUpdatedAt=Date.now();saveApp();applyBehaviourSettings();});
 }
 $('behaviourFrequency').addEventListener('input',e=>{appState.settings.behaviourFrequency=Number(e.target.value);$('behaviourFrequencyValue').textContent=e.target.value+'%';saveApp();});
-$('snowballCooldown').addEventListener('change',e=>{appState.settings.snowballCooldownSec=Number(e.target.value);saveApp();});
+$('snowballFireRate').addEventListener('input',e=>{appState.settings.snowballFireRate=Number(e.target.value);$('snowballFireRateValue').textContent=appState.settings.snowballFireRate+' throws / second';saveApp();});
 applyNeedElapsed();applyBehaviourSettings();
 setInterval(behaviourDirector,15000);
 
@@ -431,7 +431,7 @@ let cursorPoint=null,hoverAnnoyance=0,lastSnowballAt=0,snowballAngerUntil=0,rece
 setInterval(()=>{recentSnowballErrors=Math.floor(recentSnowballErrors*.35);recentSnowballKeys=Math.floor(recentSnowballKeys*.35);},30000);
 let snowballGesture=null,heldSnowball=null;
 const snowballProjectiles=[];
-const snowballCooldown=()=>Math.max(5,Number(appState.settings.snowballCooldownSec)||18)*1000;
+const snowballFireInterval=()=>1000/Math.max(.25,Math.min(5,Number(appState.settings.snowballFireRate)||1.5));let snowballFightActive=false;const snowballGear={speed:()=>appState.settings.snowballOwned.includes('turbo-mitts')?1.35:1,burst:()=>appState.settings.snowballOwned.includes('powder-bomb')?2:1};
 stage.addEventListener('pointermove',e=>{const r=stage.getBoundingClientRect();cursorPoint={x:e.clientX-r.left,y:e.clientY-r.top};});
 function addSnowballAnger(ms){snowballAngerUntil=Math.min(Date.now()+120000,Math.max(Date.now(),snowballAngerUntil)+ms);}
 function launchSnowball(origin,velocity,manual=false){
@@ -448,16 +448,16 @@ function throwSnowballAt(point,manual=false){
  const origin={x:br.left-sr.left+br.width*.5,y:br.top-sr.top+br.height*.22};
  const dx=point.x-origin.x,dy=point.y-origin.y,distance=Math.hypot(dx,dy)||1;
  // Automatic throws are aimed generally toward the cursor, but are not guided to it.
- const speed=690;
- launchSnowball(origin,{x:dx/distance*speed,y:dy/distance*speed-210},manual);
+ const speed=980*snowballGear.speed();
+ launchSnowball(origin,{x:dx/distance*speed,y:dy/distance*speed-260},manual);
 }
 function snowballImpact(x,y){
  const burst=document.createElement('div');burst.className='snowball-impact';burst.style.left=x+'px';burst.style.top=y+'px';
- const gravity=760,started=performance.now();
- const particles=Array.from({length:9},(_,i)=>{
+ const gravity=760,started=performance.now(),burstBoost=snowballGear.burst();
+ const particles=Array.from({length:Math.round(15*burstBoost)},(_,i)=>{
   const flake=document.createElement('i');
   const angle=(Math.PI*2*i/9)+(Math.random()-.5)*.22;
-  const speed=75+Math.random()*105;
+  const speed=(105+Math.random()*175)*Math.sqrt(burstBoost);
   const particle={el:flake,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed-45,spin:(Math.random()-.5)*520,rotation:0};
   burst.appendChild(flake);return particle;
  });
@@ -485,7 +485,7 @@ function updateSnowballPhysics(now){
  requestAnimationFrame(updateSnowballPhysics);
  const dt=Math.min(.04,Math.max(0,(now-snowballPhysicsTime)/1000));snowballPhysicsTime=now;
  if(!snowballProjectiles.length)return;
- const gravity=520,w=stage.clientWidth,h=stage.clientHeight,radius=7;
+ const gravity=440,w=stage.clientWidth,h=stage.clientHeight,radius=7;
  const sr=stage.getBoundingClientRect(),pr=frame.getBoundingClientRect();
  // Use the penguin sprite itself, not the much larger wrapper containing its WPM label and mood.
  const obstacle={left:pr.left-sr.left+pr.width*.16-radius,right:pr.left-sr.left+pr.width*.84+radius,top:pr.top-sr.top+pr.height*.12-radius,bottom:pr.top-sr.top+pr.height*.91+radius};
@@ -536,24 +536,48 @@ function finishSnowballGesture(e){
  snowballGesture=null;if(heldSnowball){heldSnowball.remove();heldSnowball=null;}
  stage.classList.remove('snowball-aiming');
  if(length<14)return;
- const speed=Math.min(1500,820+length*1.15);
+ const speed=Math.min(1900,1100+length*1.45)*snowballGear.speed();
  launchSnowball(origin,{x:dx/length*speed,y:dy/length*speed},true);
 }
 stage.addEventListener('pointerup',finishSnowballGesture);
 stage.addEventListener('pointercancel',e=>{if(snowballGesture){snowballGesture=null;if(heldSnowball)heldSnowball.remove();heldSnowball=null;stage.classList.remove('snowball-aiming');}});
+function getAimbotTarget(){
+ const active=snowballProjectiles.filter(p=>!p.dead);if(!active.length)return cursorPoint;
+ const sr=stage.getBoundingClientRect(),br=buddy.getBoundingClientRect(),ox=br.left-sr.left+br.width*.5,oy=br.top-sr.top+br.height*.22;
+ const target=active.reduce((best,p)=>!best||Math.hypot(p.x-ox,p.y-oy)<Math.hypot(best.x-ox,best.y-oy)?p:best,null);
+ const speed=1450*snowballGear.speed();let t=Math.hypot(target.x-ox,target.y-oy)/speed;
+ for(let i=0;i<4;i++){const tx=target.x+target.vx*t,ty=target.y+target.vy*t+.5*440*t*t;t=Math.hypot(tx-ox,ty-oy)/speed;}
+ return {x:target.x+target.vx*t,y:target.y+target.vy*t+.5*440*t*t};
+}
 let snowballLoopAt=performance.now();
 function snowballBehaviour(now){
  requestAnimationFrame(snowballBehaviour);
+
+/* Snowball arena and equipment shop. */
+const SNOWBALL_ITEMS=[
+ {id:'turbo-mitts',name:'Turbo mittens',price:90,art:'✦',detail:'35% faster penguin throws.'},
+ {id:'powder-bomb',name:'Powder-burst snowballs',price:120,art:'❄',detail:'Twice as many impact fragments.'},
+ {id:'blue-ice',name:'Blue-ice ammunition',price:55,art:'◆',detail:'A colder blue projectile finish.'},
+ {id:'frost-trail',name:'Frost trail',price:75,art:'✧',detail:'A sparkling trail behind each throw.'}
+];
+function renderSnowballShop(){
+ $('snowballShopCoins').textContent=economy.coins;
+ $('snowballShopGrid').innerHTML=SNOWBALL_ITEMS.map(item=>{const owned=appState.settings.snowballOwned.includes(item.id);return '<article class="snowball-item"><span class="snowball-item-art">'+item.art+'</span><div class="snowball-item-copy"><b>'+item.name+'</b><small>'+item.detail+'</small><strong>'+item.price+' coins</strong></div><button type="button" data-snowball-buy="'+item.id+'" '+(owned?'disabled':'')+'>'+(owned?'Owned':'Buy')+'</button></article>';}).join('');
+}
+$('snowballShopGrid').addEventListener('click',e=>{const button=e.target.closest('[data-snowball-buy]');if(!button)return;const item=SNOWBALL_ITEMS.find(x=>x.id===button.dataset.snowballBuy);if(!item||appState.settings.snowballOwned.includes(item.id)||economy.coins<item.price)return;economy.coins-=item.price;appState.settings.snowballOwned.push(item.id);saveEconomy();saveApp();refreshEconomy();renderSnowballShop();});
+$('fightToggle').addEventListener('click',()=>{snowballFightActive=!snowballFightActive;$('fightToggle').textContent=snowballFightActive?'End the snowball fight':'Start a snowball fight';$('fightStatusTitle').textContent=snowballFightActive?'Snowball fight in progress':'Peace and quiet';$('fightStatusCopy').textContent=snowballFightActive?'The penguin is tracking incoming snowballs and returning fire.':'No fight is active. Annoyance can still provoke a throw.';$('fightStatusDot').classList.toggle('active',snowballFightActive);if(snowballFightActive){wakeBuddy();lastSnowballAt=0;setMood('annoyed');}renderSnowballShop();});
+document.querySelectorAll('[data-page]').forEach(button=>button.addEventListener('click',()=>{if(button.dataset.page==='snowball')renderSnowballShop();}));
+renderSnowballShop();
+
  const dt=Math.min(1.5,(now-snowballLoopAt)/1000);snowballLoopAt=now;
  const enabled=appState.settings.autoBehaviour&&!appState.settings.quietMode&&!appState.settings.reducedMotion&&!document.hidden&&$('statsOverlay').hidden&&!sleeping&&!walking&&!diving&&!dancing&&readingState==='stowed';
- if(!enabled||!cursorPoint){hoverAnnoyance=Math.max(0,hoverAnnoyance-dt*.45);return;}
- const b=buddy.getBoundingClientRect(),r=stage.getBoundingClientRect();
- const px=b.left-r.left+b.width/2,py=b.top-r.top+b.height/2;
- const distance=Math.hypot(cursorPoint.x-px,cursorPoint.y-py);
- if(distance<105){hoverAnnoyance=Math.min(4,hoverAnnoyance+dt);if(hoverAnnoyance>=3){addSnowballAnger(24000);hoverAnnoyance=0;}}
- else hoverAnnoyance=Math.max(0,hoverAnnoyance-dt*.7);
- const angry=Date.now()<snowballAngerUntil;
- if(angry){if(!snowballWasAngry)setMood('annoyed');snowballWasAngry=true;if(Date.now()-lastSnowballAt>=snowballCooldown()){lastSnowballAt=Date.now();throwSnowballAt(cursorPoint,false);}}
- else if(snowballWasAngry){snowballWasAngry=false;if(!sleeping)setMood('content');}
+ if(!enabled){hoverAnnoyance=Math.max(0,hoverAnnoyance-dt*.45);return;}
+ if(cursorPoint){const b=buddy.getBoundingClientRect(),r=stage.getBoundingClientRect(),px=b.left-r.left+b.width/2,py=b.top-r.top+b.height/2,distance=Math.hypot(cursorPoint.x-px,cursorPoint.y-py);
+  if(distance<105){hoverAnnoyance=Math.min(4,hoverAnnoyance+dt);if(hoverAnnoyance>=3){addSnowballAnger(24000);hoverAnnoyance=0;}}else hoverAnnoyance=Math.max(0,hoverAnnoyance-dt*.7);}
+ const angry=Date.now()<snowballAngerUntil;if(angry&&!snowballWasAngry)setMood('annoyed');snowballWasAngry=angry;
+ if((snowballFightActive||angry)&&Date.now()-lastSnowballAt>=snowballFireInterval()){
+  const target=snowballFightActive?getAimbotTarget():cursorPoint;
+  if(target){lastSnowballAt=Date.now();throwSnowballAt(target,false);}
+ }else if(!angry&&!snowballFightActive&&!sleeping&&$('mood').textContent==='annoyed')setMood('content');
 }
 requestAnimationFrame(snowballBehaviour);
