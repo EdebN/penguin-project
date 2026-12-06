@@ -314,3 +314,7 @@
 .penguin-frame.is-spinning{transform:scaleX(var(--facing-scale,1)) scale(var(--buddy-scale))}
 .dodge-pop{position:absolute;z-index:55;pointer-events:none;white-space:nowrap;color:#f5e2a8;font:700 10px 'DM Mono';letter-spacing:.08em;text-shadow:0 2px 5px #06131d,0 0 10px #8fc9e8;transform:translate(-50%,-50%);animation:dodge-pop-rise .85s ease-out forwards}
 @keyframes dodge-pop-rise{0%{opacity:0;transform:translate(-50%,-30%) scale(.85)}15%{opacity:1;transform:translate(-50%,-60%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-145%) scale(.95)}}
+
+/* During combat, keep the penguin's overhead typing and mood labels out of the way. */
+.buddy.in-snowball-fight .wpm-card,
+.buddy.in-snowball-fight .mood-line{display:none!important}
