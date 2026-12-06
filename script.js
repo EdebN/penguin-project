@@ -746,7 +746,6 @@ function setSnowballFightActive(active){
 }
 $('fightToggle').addEventListener('click',()=>setSnowballFightActive(!snowballFightActive));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&snowballFightActive){e.preventDefault();setSnowballFightActive(false);}});
-});
 document.querySelectorAll('[data-page]').forEach(button=>button.addEventListener('click',()=>{if(button.dataset.page==='snowball')renderSnowballShop();}));
 renderSnowballShop();
 
@@ -757,10 +756,11 @@ function snowballBehaviour(now){
 
  const dt=Math.min(1.5,(now-snowballLoopAt)/1000);snowballLoopAt=now;
  const enabled=snowballFightActive?!document.hidden:(appState.settings.autoBehaviour&&!appState.settings.quietMode&&!appState.settings.reducedMotion&&!document.hidden&&$('statsOverlay').hidden&&!sleeping&&!diving&&!dancing&&readingState==='stowed');
+ updateDodgeHudVisibility();
  if(!enabled){hoverAnnoyance=Math.max(0,hoverAnnoyance-dt*.45);return;}
  if(cursorPoint){const b=buddy.getBoundingClientRect(),r=stage.getBoundingClientRect(),px=b.left-r.left+b.width/2,py=b.top-r.top+b.height/2,distance=Math.hypot(cursorPoint.x-px,cursorPoint.y-py);
   if(distance<105){hoverAnnoyance=Math.min(4,hoverAnnoyance+dt);if(hoverAnnoyance>=3){addSnowballAnger(24000);hoverAnnoyance=0;}}else hoverAnnoyance=Math.max(0,hoverAnnoyance-dt*.7);}
- const angry=Date.now()<snowballAngerUntil;updateDodgeHudVisibility();if(angry&&!snowballWasAngry)setMood('annoyed');snowballWasAngry=angry;
+ const angry=Date.now()<snowballAngerUntil;if(angry&&!snowballWasAngry)setMood('annoyed');snowballWasAngry=angry;
  if(snowballFightActive){updateBossDirector(Date.now());}
  else if(angry&&Date.now()-lastSnowballAt>=snowballFireInterval()){
   lastSnowballAt=Date.now();throwSnowballAt(cursorPoint||{x:stage.clientWidth*.82,y:stage.clientHeight*.48},false);
