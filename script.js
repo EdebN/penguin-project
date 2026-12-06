@@ -112,7 +112,7 @@ $('closeStats').addEventListener('click',closeStats);
 statsOverlay.addEventListener('click',e=>{if(e.target===statsOverlay)closeStats();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeStats();});
 let dragging=false,offsetX=0,offsetY=0;
-buddy.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;dragging=true;buddy.classList.add('dragging');const r=buddy.getBoundingClientRect();offsetX=e.clientX-r.left-r.width/2;offsetY=e.clientY-r.top-r.height/2;buddy.setPointerCapture(e.pointerId);});
+buddy.addEventListener('pointerdown',e=>{if(snowballFightActive||e.target.closest('button'))return;dragging=true;buddy.classList.add('dragging');const r=buddy.getBoundingClientRect();offsetX=e.clientX-r.left-r.width/2;offsetY=e.clientY-r.top-r.height/2;buddy.setPointerCapture(e.pointerId);});
 buddy.addEventListener('pointermove',e=>{if(!dragging)return;const r=stage.getBoundingClientRect();buddy.style.left=(e.clientX-r.left-offsetX)+'px';buddy.style.top=(e.clientY-r.top-offsetY)+'px';buddy.style.transform='translate(-50%,-50%)';});
 buddy.addEventListener('pointerup',()=>{dragging=false;buddy.classList.remove('dragging');});
 stage.addEventListener('pointermove',e=>{
