@@ -33,7 +33,7 @@ function ensureRunFrames(){
  if(runFramesReady)return Promise.resolve();
  if(runFramesPromise)return runFramesPromise;
  runFramesPromise=(async()=>{
-  if(!('ImageDecoder' in window))return;
+  if(!('ImageDecoder' in window)){runFramesReady=true;return;}
   try{
    const response=await fetch('./assets/running/frame%203%20and%204.webp');
    if(!response.ok)throw new Error('Could not load the updated running WebP.');
@@ -48,7 +48,7 @@ function ensureRunFrames(){
     replacements.push(URL.createObjectURL(blob));vf.close();
    }
    decoder.close();runFrames[2]=replacements[0];runFrames[3]=replacements[1];runFramesReady=true;preload(runFrames[2]);preload(runFrames[3]);
-  }catch(error){console.warn('Using the PNG running frames instead:',error);}
+  }catch(error){runFramesReady=true;console.warn('Using the PNG running frames instead:',error);}
  })();
  return runFramesPromise;
 }
