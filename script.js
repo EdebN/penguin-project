@@ -338,7 +338,7 @@ function startWalking(manual=false,speed=65,mode='walk'){
 }
 function finishCombatAnimation(cls){
  clearInterval(combatFrameTimer);combatFrameTimer=0;clearTimeout(combatActionTimer);combatActionTimer=0;
- frame.classList.remove(cls);jumping=false;spinning=false;showFrame(gazeAsset());
+ frame.classList.remove(cls);buddy.classList.remove('is-jumping');jumping=false;spinning=false;showFrame(gazeAsset());
  if(snowballFightActive&&!document.hidden&&!walking)startWalking(true,bossMoveMode==='run'?145:68,bossMoveMode);
 }
 function playCombatAnimation(kind){
@@ -350,7 +350,7 @@ function playCombatAnimation(kind){
  wakeBuddy();
  if(snowballFightActive){frame.classList.remove('is-waving');stopWalking();}
  const frames=isJump?jumpFrames:spinFrames,cls=isJump?'is-jumping':'is-spinning',img=isJump?jumpImage:spinImage;
- jumping=isJump;spinning=!isJump;frame.classList.add(cls);
+ jumping=isJump;spinning=!isJump;frame.classList.add(cls);if(isJump)buddy.classList.add('is-jumping');
  clearInterval(combatFrameTimer);clearTimeout(combatActionTimer);
  let n=0;img.src=frames[0];
  combatFrameTimer=setInterval(()=>{n++;if(n>=frames.length){finishCombatAnimation(cls);return;}img.src=frames[n];},95);
@@ -558,7 +558,7 @@ function startBossFight(){
  nextBossShotAt=now+450;nextBossSpinAt=now+9000;nextBossJumpAt=now+2800;nextBossMoveAt=now+6000;
  bossMoveMode='run';startWalking(true,145,'run');
 }
-function stopBossFight(){buddy.classList.remove('in-snowball-fight');clearInterval(combatFrameTimer);clearTimeout(combatActionTimer);combatFrameTimer=0;combatActionTimer=0;jumping=false;spinning=false;frame.classList.remove('is-jumping','is-spinning');stopWalking();dodgeStreak=0;dodgeCoinsThisRun=0;renderDodgeHud();$('dodgeHud').classList.remove('show');}
+function stopBossFight(){buddy.classList.remove('in-snowball-fight');clearInterval(combatFrameTimer);clearTimeout(combatActionTimer);combatFrameTimer=0;combatActionTimer=0;jumping=false;spinning=false;frame.classList.remove('is-jumping','is-spinning');buddy.classList.remove('is-jumping');stopWalking();dodgeStreak=0;dodgeCoinsThisRun=0;renderDodgeHud();$('dodgeHud').classList.remove('show');}
 function updateBossDirector(now){
  if(!snowballFightActive)return;
  if(!walking&&!jumping&&!spinning)startWalking(true,bossMoveMode==='run'?145:68,bossMoveMode);
