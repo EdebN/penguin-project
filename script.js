@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
 const buddy=$('buddy'), frame=$('penguinFrame'), stage=$('stage');
 const base=$('penguinBase'), waveImage=$('waveAnimation'), walkImage=$('walkAnimation'), jumpImage=$('jumpAnimation'), spinImage=$('spinAnimation'), diveImage=$('diveAnimation'), reenterImage=$('reenterAnimation');
-let sleeping=false, moodTimer=0,lastInput=0,waveTimer=0,walking=false,running=false,jumping=false,spinning=false,combatActionTimer=0,combatCooldownUntil=0,walkTimer=0,walkFrameTimer=0,walkRaf=0,walkDirection=1,walkPosition=0,walkLastTime=0,diveTimer=0,diveFrameTimer=0,diving=false;
+let sleeping=false, moodTimer=0,lastInput=0,waveTimer=0,walking=false,running=false,jumping=false,spinning=false,combatActionTimer=0,combatFrameTimer=0,combatCooldownUntil=0,walkTimer=0,walkFrameTimer=0,walkRaf=0,walkDirection=1,walkPosition=0,walkLastTime=0,diveTimer=0,diveFrameTimer=0,diving=false;
 let readingState='stowed',readingFrames=[],readingDurations=[],readingIndex=0,readingTimer=0,readingToken=0;
 let idleSince=Date.now(), idleStage=0, manuallySleeping=false;
 const moodLabels={content:'content',happy:'feeling chirpy',focused:'in the zone',sleepy:'getting sleepy',sleeping:'fast asleep'};
@@ -336,17 +336,25 @@ function startWalking(manual=false,speed=65,mode='walk'){
  }
  walkRaf=requestAnimationFrame(move);
 }
+function finishCombatAnimation(cls){
+ clearInterval(combatFrameTimer);combatFrameTimer=0;clearTimeout(combatActionTimer);combatActionTimer=0;
+ frame.classList.remove(cls);jumping=false;spinning=false;showFrame(gazeAsset());
+ if(snowballFightActive&&!document.hidden&&!walking)startWalking(true,bossMoveMode==='run'?145:68,bossMoveMode);
+}
 function playCombatAnimation(kind){
  // The spin attack is a boss-fight move, never a normal wandering behaviour.
  if(kind==='spin'&&!snowballFightActive)return false;
  if(diving||readingState!=='stowed'||sleeping||dancing||Date.now()<combatCooldownUntil)return false;
- wakeBuddy();if(snowballFightActive)frame.classList.remove('is-waving');const isJump=kind==='jump';const frames=isJump?jumpFrames:spinFrames;
- if(isJump&&jumping||!isJump&&spinning)return false;
- jumping=isJump;spinning=!isJump;
- const cls=isJump?'is-jumping':'is-spinning',img=isJump?jumpImage:spinImage;
- frame.classList.add(cls);let n=0;img.src=frames[0];clearTimeout(combatActionTimer);
- const tick=setInterval(()=>{n++;if(n>=frames.length){clearInterval(tick);frame.classList.remove(cls);jumping=false;spinning=false;showFrame(gazeAsset());return;}img.src=frames[n];},95);
- combatActionTimer=setTimeout(()=>{clearInterval(tick);frame.classList.remove(cls);jumping=false;spinning=false;showFrame(gazeAsset());},frames.length*95+30);
+ const isJump=kind==='jump';
+ if(jumping||spinning)return false;
+ wakeBuddy();
+ if(snowballFightActive){frame.classList.remove('is-waving');stopWalking();}
+ const frames=isJump?jumpFrames:spinFrames,cls=isJump?'is-jumping':'is-spinning',img=isJump?jumpImage:spinImage;
+ jumping=isJump;spinning=!isJump;frame.classList.add(cls);
+ clearInterval(combatFrameTimer);clearTimeout(combatActionTimer);
+ let n=0;img.src=frames[0];
+ combatFrameTimer=setInterval(()=>{n++;if(n>=frames.length){finishCombatAnimation(cls);return;}img.src=frames[n];},95);
+ combatActionTimer=setTimeout(()=>finishCombatAnimation(cls),frames.length*95+45);
  combatCooldownUntil=Date.now()+(isJump?850:1150);
  return true;
 }
@@ -550,12 +558,12 @@ function startBossFight(){
  nextBossShotAt=now+450;nextBossSpinAt=now+9000;nextBossJumpAt=now+2800;nextBossMoveAt=now+6000;
  bossMoveMode='run';startWalking(true,145,'run');
 }
-function stopBossFight(){buddy.classList.remove('in-snowball-fight');stopWalking();dodgeStreak=0;dodgeCoinsThisRun=0;renderDodgeHud();$('dodgeHud').classList.remove('show');}
+function stopBossFight(){buddy.classList.remove('in-snowball-fight');clearInterval(combatFrameTimer);clearTimeout(combatActionTimer);combatFrameTimer=0;combatActionTimer=0;jumping=false;spinning=false;frame.classList.remove('is-jumping','is-spinning');stopWalking();dodgeStreak=0;dodgeCoinsThisRun=0;renderDodgeHud();$('dodgeHud').classList.remove('show');}
 function updateBossDirector(now){
  if(!snowballFightActive)return;
- if(!walking)startWalking(true,bossMoveMode==='run'?145:68,bossMoveMode);
+ if(!walking&&!jumping&&!spinning)startWalking(true,bossMoveMode==='run'?145:68,bossMoveMode);
  if(now>=nextBossMoveAt){
-  bossMoveMode=bossMoveMode==='run'?'walk':'run';startWalking(true,bossMoveMode==='run'?145:68,bossMoveMode);
+  bossMoveMode=bossMoveMode==='run'?'walk':'run';if(!jumping&&!spinning)startWalking(true,bossMoveMode==='run'?145:68,bossMoveMode);
   nextBossMoveAt=now+5200+Math.random()*4200;
  }
  if(now>=nextBossJumpAt){playCombatAnimation('jump');nextBossJumpAt=now+4800+Math.random()*4200;}
@@ -664,6 +672,7 @@ function updateSnowballPhysics(now){
  for(let i=snowballProjectiles.length-1;i>=0;i--)if(snowballProjectiles[i].dead)snowballProjectiles.splice(i,1);
 }
 requestAnimationFrame(updateSnowballPhysics);
+// TODO: During snowball combat, throwing should be the only interaction: disable penguin dragging, stats clicks and unrelated controls until the fight ends.
 // Hold anywhere on the stage, drag in the direction you want to throw, then release.
 stage.addEventListener('pointerdown',e=>{
  if(e.button!==0||e.target.closest('#buddy,.stats-window,button,input,select,textarea'))return;
