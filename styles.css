@@ -172,7 +172,7 @@
 #walkAnimation{display:none;position:absolute;inset:0;width:153px;height:153px;object-fit:contain;image-rendering:pixelated;z-index:4}
 .penguin-frame.is-walking #walkAnimation{display:block}
 .penguin-frame.is-walking #penguinBase,.penguin-frame.is-walking #waveAnimation,.penguin-frame.is-walking canvas{display:none!important}
-.penguin-frame.is-walking{transform:scaleX(var(--walk-direction,1)) scale(var(--buddy-scale))}
+.penguin-frame.is-walking{transform:scaleX(var(--facing-scale,1)) scale(var(--buddy-scale))}
 .penguin-frame.is-facing{transform:scaleX(var(--facing-scale,1)) scale(var(--buddy-scale))}
 .buddy-nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:18px;border-bottom:1px solid #34404d}
 .nav-tab{flex:0 0 auto;background:transparent;border:0;border-radius:7px;padding:9px 12px;color:#aeb8c4;font:11px 'DM Sans';cursor:pointer}
@@ -310,7 +310,7 @@
 
 /* Keep larger source canvases anchored to the normal sprite's top-left origin. */
 .penguin-frame #jumpAnimation,.penguin-frame #spinAnimation{left:0;top:0;inset:auto;transform:none;object-fit:fill}
-.penguin-frame.is-jumping{transform:scaleX(var(--walk-direction,1)) translateY(-38px) scale(var(--buddy-scale))}
-.penguin-frame.is-spinning{transform:scaleX(var(--walk-direction,1)) scale(var(--buddy-scale))}
+.penguin-frame.is-jumping{transform:scaleX(var(--facing-scale,1)) translateY(-38px) scale(var(--buddy-scale))}
+.penguin-frame.is-spinning{transform:scaleX(var(--facing-scale,1)) scale(var(--buddy-scale))}
 .dodge-pop{position:absolute;z-index:55;pointer-events:none;white-space:nowrap;color:#f5e2a8;font:700 10px 'DM Mono';letter-spacing:.08em;text-shadow:0 2px 5px #06131d,0 0 10px #8fc9e8;transform:translate(-50%,-50%);animation:dodge-pop-rise .85s ease-out forwards}
 @keyframes dodge-pop-rise{0%{opacity:0;transform:translate(-50%,-30%) scale(.85)}15%{opacity:1;transform:translate(-50%,-60%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-145%) scale(.95)}}

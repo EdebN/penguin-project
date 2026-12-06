@@ -28,31 +28,8 @@ function preload(src){const img=new Image();img.src=src;}
 const walkFrames=Array.from({length:8},(_,i)=>'./assets/walk%20animation/frame-'+(i+1)+'.png');
 const diveFrames=Array.from({length:8},(_,i)=>'./assets/dive/frame-'+(i+1)+'.png');
 const runFrames=Array.from({length:8},(_,i)=>'./assets/running/frame-'+(i+1)+'.png');
-let runFramesReady=false,runFramesPromise=null;
-function ensureRunFrames(){
- if(runFramesReady)return Promise.resolve();
- if(runFramesPromise)return runFramesPromise;
- runFramesPromise=(async()=>{
-  if(!('ImageDecoder' in window)){runFramesReady=true;return;}
-  try{
-   const response=await fetch('./assets/running/frame%203%20and%204.webp');
-   if(!response.ok)throw new Error('Could not load the updated running WebP.');
-   const decoder=new ImageDecoder({data:await response.arrayBuffer(),type:'image/webp'});await decoder.tracks.ready;
-   if(decoder.tracks.selectedTrack.frameCount<2)throw new Error('The running WebP needs two frames.');
-   const replacements=[];
-   for(let i=0;i<2;i++){
-    const decoded=await decoder.decode({frameIndex:i}),vf=decoded.image,canvas=document.createElement('canvas');
-    canvas.width=vf.displayWidth;canvas.height=vf.displayHeight;canvas.getContext('2d').drawImage(vf,0,0);
-    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
-    if(!blob)throw new Error('Could not prepare a running frame.');
-    replacements.push(URL.createObjectURL(blob));vf.close();
-   }
-   decoder.close();runFrames[2]=replacements[0];runFrames[3]=replacements[1];runFramesReady=true;preload(runFrames[2]);preload(runFrames[3]);
-  }catch(error){runFramesReady=true;console.warn('Using the PNG running frames instead:',error);}
- })();
- return runFramesPromise;
-}
-ensureRunFrames();
+runFrames[2]='./assets/running/frame-3-transparent.png';
+runFrames[3]='./assets/running/frame-4-transparent.png';
 const jumpFrames=Array.from({length:8},(_,i)=>'./assets/jump/frame-'+(i+1)+'.png');
 const spinFrames=Array.from({length:8},(_,i)=>'./assets/spin%20attack/frame-'+(i+1)+'.png');
 [...Object.values(gazeFrames),...blinkFrames,waveImage.src,reenterImage.src,...walkFrames,...runFrames,...jumpFrames,...spinFrames,...diveFrames].forEach(preload);
@@ -339,7 +316,7 @@ function startWalking(manual=false,speed=65,mode='walk'){
  const min=95,max=box.width-95;
  walkPosition=Math.max(min,Math.min(max,r.left-box.left+r.width/2));
  walkDirection=walkPosition>=(min+max)/2?-1:1;
- frame.style.setProperty('--walk-direction',String(walkDirection));frame.style.setProperty('--facing-scale',String(walkDirection));
+ frame.style.setProperty('--walk-direction',String(walkDirection));frame.style.setProperty('--facing-scale',String(-walkDirection));
  walking=true;running=mode==='run';frame.classList.toggle('is-running',running);frame.classList.add('is-walking');
  const frames=running?runFrames:walkFrames;let n=0;walkImage.src=frames[0];clearInterval(walkFrameTimer);
  walkFrameTimer=setInterval(()=>{n=(n+1)%frames.length;walkImage.src=frames[n];},running?82:115);
@@ -354,7 +331,7 @@ function startWalking(manual=false,speed=65,mode='walk'){
   if(walkPosition<=95){walkPosition=95;walkDirection=1;}
   buddy.style.left=walkPosition+'px';buddy.style.top='47%';buddy.style.transform='translate(-50%,-50%)';
   frame.style.setProperty('--walk-direction',String(walkDirection));
-  frame.style.setProperty('--facing-scale',String(walkDirection));
+  frame.style.setProperty('--facing-scale',String(-walkDirection));
   walkRaf=requestAnimationFrame(move);
  }
  walkRaf=requestAnimationFrame(move);
