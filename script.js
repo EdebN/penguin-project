@@ -307,7 +307,6 @@ function playDive(forFood=false){
 function updateWalkControl(){const button=document.querySelector('[data-action="walk"]');if(button){button.textContent=walking&&!running?'Stop walking':'Walk';button.setAttribute('aria-pressed',String(walking&&!running));button.classList.toggle('active',walking&&!running);}const runButton=document.querySelector('[data-action="run"]');if(runButton){runButton.textContent=walking&&running?'Stop running':'Run';runButton.setAttribute('aria-pressed',String(walking&&running));runButton.classList.toggle('active',walking&&running);}}
 function stopWalking(){if(!walking)return;walking=false;running=false;clearInterval(walkFrameTimer);cancelAnimationFrame(walkRaf);walkRaf=0;walkLastTime=0;frame.style.setProperty('--facing-scale',String(-(Number(frame.style.getPropertyValue('--walk-direction'))||1)));frame.classList.remove('is-walking','is-running');frame.classList.add('is-facing');updateWalkControl();}
 function startWalking(manual=false,speed=65,mode='walk'){
- if(mode==='run'&&!runFramesReady){ensureRunFrames().then(()=>{if(!walking)startWalking(manual,speed,mode);});return;}
  if(diving||readingState!=='stowed'||sleeping||dancing||document.hidden||frame.classList.contains('is-waving'))return;
  if((appState.settings.reducedMotion||appState.settings.quietMode)&&!manual)return;
  if(walking){if(running===(mode==='run'))return;stopWalking();}
@@ -523,21 +522,27 @@ function throwAimbotAt(projectile){
  launchSnowball(origin,{x:dx/t,y:(dy-.5*gravity*t*t)/t},false);
 }
 function launchSpinBurst(){
- const origin=penguinLaunchOrigin(),count=22;if(!playCombatAnimation('spin'))return false;
- for(let i=0;i<count;i++){const angle=(Math.PI*2*i/count)+(Math.random()-.5)*.055,speed=500+Math.random()*180;launchSnowball(origin,{x:Math.cos(angle)*speed,y:Math.sin(angle)*speed-80},false);}
- if(cursorPoint)for(let i=-1;i<=1;i++){
-  const target={x:cursorPoint.x+i*42,y:cursorPoint.y},dx=target.x-origin.x,dy=target.y-origin.y,speed=980,t=Math.max(.18,Math.hypot(dx,dy)/speed);
-  launchSnowball(origin,{x:dx/t,y:(dy-.5*440*t*t)/t},false);
+ const origin=penguinLaunchOrigin(),count=24,ringRadius=82;if(!playCombatAnimation('spin'))return false;
+ // Form a complete ring around the penguin, then fire every snowball radially outward.
+ for(let i=0;i<count;i++){
+  const angle=(Math.PI*2*i/count),dx=Math.cos(angle),dy=Math.sin(angle);
+  const spawn={x:origin.x+dx*ringRadius,y:origin.y+dy*ringRadius};
+  const speed=620+Math.random()*100;
+  launchSnowball(spawn,{x:dx*speed,y:dy*speed-55},false);
  }
  return true;
 }
+
+/* NATIVE MACOS TODO: enumerate visible on-screen windows (for example via CGWindowListCopyWindowInfo),
+   track their bounds, and let the companion jump onto/land on their top edges. The browser preview
+   cannot inspect other applications' windows, so this behaviour belongs in the AppKit companion. */
 let nextBossShotAt=0,nextBossSpinAt=0,nextBossJumpAt=0,nextBossMoveAt=0,bossMoveMode='run',lastCursorForAim={x:0,y:0};
 function startBossFight(){
- const now=Date.now();dodgeStreak=0;dodgeCoinsThisRun=0;lastDodgeAt=now;renderDodgeHud();$('dodgeHud').classList.add('show');
+ const now=Date.now();buddy.classList.add('in-snowball-fight');dodgeStreak=0;dodgeCoinsThisRun=0;lastDodgeAt=now;renderDodgeHud();$('dodgeHud').classList.add('show');
  nextBossShotAt=now+450;nextBossSpinAt=now+9000;nextBossJumpAt=now+2800;nextBossMoveAt=now+6000;
  bossMoveMode='run';startWalking(true,145,'run');
 }
-function stopBossFight(){stopWalking();dodgeStreak=0;dodgeCoinsThisRun=0;renderDodgeHud();$('dodgeHud').classList.remove('show');}
+function stopBossFight(){buddy.classList.remove('in-snowball-fight');stopWalking();dodgeStreak=0;dodgeCoinsThisRun=0;renderDodgeHud();$('dodgeHud').classList.remove('show');}
 function updateBossDirector(now){
  if(!snowballFightActive)return;
  if(!walking)startWalking(true,bossMoveMode==='run'?145:68,bossMoveMode);
