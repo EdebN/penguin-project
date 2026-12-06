@@ -28,24 +28,29 @@ function preload(src){const img=new Image();img.src=src;}
 const walkFrames=Array.from({length:8},(_,i)=>'./assets/walk%20animation/frame-'+(i+1)+'.png');
 const diveFrames=Array.from({length:8},(_,i)=>'./assets/dive/frame-'+(i+1)+'.png');
 const runFrames=Array.from({length:8},(_,i)=>'./assets/running/frame-'+(i+1)+'.png');
-let runFramesReady=false;
-async function ensureRunFrames(){
- if(runFramesReady||!('ImageDecoder' in window))return;
- try{
-  const response=await fetch('./assets/running/frame%203%20and%204.webp');
-  if(!response.ok)throw new Error('Could not load the updated running WebP.');
-  const decoder=new ImageDecoder({data:await response.arrayBuffer(),type:'image/webp'});await decoder.tracks.ready;
-  if(decoder.tracks.selectedTrack.frameCount<2)throw new Error('The running WebP needs two frames.');
-  const replacements=[];
-  for(let i=0;i<2;i++){
-   const decoded=await decoder.decode({frameIndex:i}),vf=decoded.image,canvas=document.createElement('canvas');
-   canvas.width=vf.displayWidth;canvas.height=vf.displayHeight;canvas.getContext('2d').drawImage(vf,0,0);
-   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
-   if(!blob)throw new Error('Could not prepare a running frame.');
-   replacements.push(URL.createObjectURL(blob));vf.close();
-  }
-  decoder.close();runFrames[2]=replacements[0];runFrames[3]=replacements[1];runFramesReady=true;preload(runFrames[2]);preload(runFrames[3]);
- }catch(error){console.warn('Using the PNG running frames instead:',error);}
+let runFramesReady=false,runFramesPromise=null;
+function ensureRunFrames(){
+ if(runFramesReady)return Promise.resolve();
+ if(runFramesPromise)return runFramesPromise;
+ runFramesPromise=(async()=>{
+  if(!('ImageDecoder' in window))return;
+  try{
+   const response=await fetch('./assets/running/frame%203%20and%204.webp');
+   if(!response.ok)throw new Error('Could not load the updated running WebP.');
+   const decoder=new ImageDecoder({data:await response.arrayBuffer(),type:'image/webp'});await decoder.tracks.ready;
+   if(decoder.tracks.selectedTrack.frameCount<2)throw new Error('The running WebP needs two frames.');
+   const replacements=[];
+   for(let i=0;i<2;i++){
+    const decoded=await decoder.decode({frameIndex:i}),vf=decoded.image,canvas=document.createElement('canvas');
+    canvas.width=vf.displayWidth;canvas.height=vf.displayHeight;canvas.getContext('2d').drawImage(vf,0,0);
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+    if(!blob)throw new Error('Could not prepare a running frame.');
+    replacements.push(URL.createObjectURL(blob));vf.close();
+   }
+   decoder.close();runFrames[2]=replacements[0];runFrames[3]=replacements[1];runFramesReady=true;preload(runFrames[2]);preload(runFrames[3]);
+  }catch(error){console.warn('Using the PNG running frames instead:',error);}
+ })();
+ return runFramesPromise;
 }
 ensureRunFrames();
 const jumpFrames=Array.from({length:8},(_,i)=>'./assets/jump/frame-'+(i+1)+'.png');
@@ -325,6 +330,7 @@ function playDive(forFood=false){
 function updateWalkControl(){const button=document.querySelector('[data-action="walk"]');if(button){button.textContent=walking&&!running?'Stop walking':'Walk';button.setAttribute('aria-pressed',String(walking&&!running));button.classList.toggle('active',walking&&!running);}const runButton=document.querySelector('[data-action="run"]');if(runButton){runButton.textContent=walking&&running?'Stop running':'Run';runButton.setAttribute('aria-pressed',String(walking&&running));runButton.classList.toggle('active',walking&&running);}}
 function stopWalking(){if(!walking)return;walking=false;running=false;clearInterval(walkFrameTimer);cancelAnimationFrame(walkRaf);walkRaf=0;walkLastTime=0;frame.style.setProperty('--facing-scale',frame.style.getPropertyValue('--walk-direction')||'1');frame.classList.remove('is-walking','is-running');frame.classList.add('is-facing');updateWalkControl();}
 function startWalking(manual=false,speed=65,mode='walk'){
+ if(mode==='run'&&!runFramesReady){ensureRunFrames().then(()=>{if(!walking)startWalking(manual,speed,mode);});return;}
  if(diving||readingState!=='stowed'||sleeping||dancing||document.hidden||frame.classList.contains('is-waving'))return;
  if((appState.settings.reducedMotion||appState.settings.quietMode)&&!manual)return;
  if(walking){if(running===(mode==='run'))return;stopWalking();}
