@@ -28,8 +28,9 @@ function preload(src){const img=new Image();img.src=src;}
 const walkFrames=Array.from({length:8},(_,i)=>'./assets/walk%20animation/frame-'+(i+1)+'.png');
 const diveFrames=Array.from({length:8},(_,i)=>'./assets/dive/frame-'+(i+1)+'.png');
 const runFrames=Array.from({length:8},(_,i)=>'./assets/running/frame-'+(i+1)+'.png');
-runFrames[2]='./assets/running/frame-3-transparent.png';
-runFrames[3]='./assets/running/frame-4-transparent.png';
+// Use known-good frames until transparent exports for the replacement WebP are regenerated.
+runFrames[2]='./assets/running/frame-2.png';
+runFrames[3]='./assets/running/frame-5.png';
 const jumpFrames=Array.from({length:8},(_,i)=>'./assets/jump/frame-'+(i+1)+'.png');
 const spinFrames=Array.from({length:8},(_,i)=>'./assets/spin%20attack/frame-'+(i+1)+'.png');
 [...Object.values(gazeFrames),...blinkFrames,waveImage.src,reenterImage.src,...walkFrames,...runFrames,...jumpFrames,...spinFrames,...diveFrames].forEach(preload);
@@ -339,7 +340,7 @@ function playCombatAnimation(kind){
  // The spin attack is a boss-fight move, never a normal wandering behaviour.
  if(kind==='spin'&&!snowballFightActive)return false;
  if(diving||readingState!=='stowed'||sleeping||dancing||Date.now()<combatCooldownUntil)return false;
- wakeBuddy();const isJump=kind==='jump';const frames=isJump?jumpFrames:spinFrames;
+ wakeBuddy();if(snowballFightActive)frame.classList.remove('is-waving');const isJump=kind==='jump';const frames=isJump?jumpFrames:spinFrames;
  if(isJump&&jumping||!isJump&&spinning)return false;
  jumping=isJump;spinning=!isJump;
  const cls=isJump?'is-jumping':'is-spinning',img=isJump?jumpImage:spinImage;
@@ -482,7 +483,7 @@ function awardDodge(){
 const snowballFireInterval=()=>1000/Math.max(.25,Math.min(5,Number(appState.settings.snowballFireRate)||1.5));let snowballFightActive=false;const snowballGear={speed:()=>appState.settings.snowballOwned.includes('turbo-mitts')?1.35:1,burst:()=>appState.settings.snowballOwned.includes('powder-bomb')?2:1};
 function addSnowballAnger(ms){snowballAngerUntil=Math.min(Date.now()+120000,Math.max(Date.now(),snowballAngerUntil)+ms);}
 function launchSnowball(origin,velocity,manual=false){
- if(!origin||!velocity||diving||readingState!=='stowed'||frame.classList.contains('is-waving'))return;
+ if(!origin||!velocity||diving||readingState!=='stowed'||(!snowballFightActive&&frame.classList.contains('is-waving')))return;
  if(!manual&&(sleeping||dancing))return;
  if(manual){wakeBuddy();}
  const ball=document.createElement('div');ball.className='snowball-projectile';stage.appendChild(ball);
@@ -490,6 +491,7 @@ function launchSnowball(origin,velocity,manual=false){
  if(appState.settings.snowballOwned.includes('blue-ice'))ball.classList.add('is-blue-ice');
  if(appState.settings.snowballOwned.includes('frost-trail'))ball.classList.add('has-frost-trail');
  if(!manual){lastSnowballAt=Date.now();setTimeout(()=>{if(!sleeping&&Date.now()>=snowballAngerUntil)setMood('content');},1400);}
+ return true;
 }
 function penguinLaunchOrigin(){
  const sr=stage.getBoundingClientRect(),br=frame.getBoundingClientRect();
@@ -523,14 +525,14 @@ function throwAimbotAt(projectile){
 }
 function launchSpinBurst(){
  const origin=penguinLaunchOrigin(),count=24,ringRadius=82;if(!playCombatAnimation('spin'))return false;
- // Form a complete ring around the penguin, then fire every snowball radially outward.
- for(let i=0;i<count;i++){
+ // Build the entire 360-degree volley from a single captured origin.
+ const volley=Array.from({length:count},(_,i)=>{
   const angle=(Math.PI*2*i/count),dx=Math.cos(angle),dy=Math.sin(angle);
-  const spawn={x:origin.x+dx*ringRadius,y:origin.y+dy*ringRadius};
-  const speed=620+Math.random()*100;
-  launchSnowball(spawn,{x:dx*speed,y:dy*speed-55},false);
- }
- return true;
+  return {origin:{x:origin.x+dx*ringRadius,y:origin.y+dy*ringRadius},velocity:{x:dx*660,y:dy*660-55}};
+ });
+ let launched=0;
+ for(const shot of volley){if(launchSnowball(shot.origin,shot.velocity,false)!==false)launched++;}
+ return launched===count;
 }
 
 /* NATIVE MACOS TODO: enumerate visible on-screen windows (for example via CGWindowListCopyWindowInfo),
@@ -538,7 +540,7 @@ function launchSpinBurst(){
    cannot inspect other applications' windows, so this behaviour belongs in the AppKit companion. */
 let nextBossShotAt=0,nextBossSpinAt=0,nextBossJumpAt=0,nextBossMoveAt=0,bossMoveMode='run',lastCursorForAim={x:0,y:0};
 function startBossFight(){
- const now=Date.now();buddy.classList.add('in-snowball-fight');dodgeStreak=0;dodgeCoinsThisRun=0;lastDodgeAt=now;renderDodgeHud();$('dodgeHud').classList.add('show');
+ const now=Date.now();frame.classList.remove('is-waving');buddy.classList.add('in-snowball-fight');dodgeStreak=0;dodgeCoinsThisRun=0;lastDodgeAt=now;renderDodgeHud();$('dodgeHud').classList.add('show');
  nextBossShotAt=now+450;nextBossSpinAt=now+9000;nextBossJumpAt=now+2800;nextBossMoveAt=now+6000;
  bossMoveMode='run';startWalking(true,145,'run');
 }
