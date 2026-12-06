@@ -296,8 +296,13 @@
 .dodge-hud small b{color:#f5d99a}
 .dodge-hud.is-hot{border-color:#f2d28b;box-shadow:0 0 18px #f2d28b33}
 
-/* The spin source is 128×128, but scale it to the normal 153px on-screen penguin size. */
-.penguin-frame #spinAnimation{width:153px;height:153px;left:50%;top:50%;inset:auto;transform:translate(-50%,-50%);object-fit:contain}
-
-/* Jump frames are 64×64 source images; display them at the companion's full 153px size. */
-.penguin-frame #jumpAnimation{width:153px!important;height:153px!important;max-width:none;max-height:none;object-fit:fill;left:50%;top:50%;inset:auto;transform:translate(-50%,-50%)}
+/* Animation frames use the same 3× pixel scale as the 51px base sprite.
+   Keep the penguin's pixel size consistent; let larger frame canvases hold effects/padding. */
+.penguin-frame #jumpAnimation{
+  width:192px;height:192px;left:50%;top:50%;inset:auto;
+  transform:translate(-50%,-50%);object-fit:contain;
+}
+.penguin-frame #spinAnimation{
+  width:384px;height:384px;left:50%;top:50%;inset:auto;
+  transform:translate(-50%,-50%);object-fit:contain;
+}
