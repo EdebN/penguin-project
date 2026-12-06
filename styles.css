@@ -370,3 +370,77 @@
 .buddy .mood-line{position:absolute;z-index:12;left:50%;bottom:-22px;transform:translateX(-50%);white-space:nowrap;pointer-events:none}
 .buddy.is-jumping{translate:0 -38px}
 .penguin-frame.is-jumping{transform:scale(var(--buddy-scale))!important}
+
+
+/* Compact liquid-glass status pills, spaced clear of the penguin artwork.
+   Use layered gradients and inset highlights rather than backdrop-filter,
+   keeping the effect inexpensive during continuous sprite animation. */
+.buddy #wpmCard{
+  top:-68px;
+  min-width:104px;
+  min-height:38px;
+  padding:7px 15px 6px;
+  gap:7px;
+  border:1px solid rgba(220,245,255,.34);
+  border-radius:18px;
+  background:
+    linear-gradient(155deg,rgba(255,255,255,.24),rgba(177,225,244,.09) 42%,rgba(17,42,59,.66)),
+    rgba(26,57,76,.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.38),
+    inset 0 -1px 0 rgba(5,20,31,.35),
+    0 5px 18px rgba(0,0,0,.22),
+    0 0 18px rgba(153,220,244,.09);
+}
+.buddy #wpmCard:before{
+  content:"";
+  position:absolute;
+  inset:1px 12px auto;
+  height:1px;
+  border-radius:100%;
+  background:rgba(255,255,255,.55);
+  pointer-events:none;
+}
+.buddy #wpmCard strong{
+  color:#f3fbff;
+  font-size:22px;
+  text-shadow:0 1px 8px rgba(177,231,250,.25);
+}
+.buddy #wpmCard span{
+  color:rgba(224,244,252,.78);
+  font-size:8px;
+}
+.buddy .mood-line{
+  bottom:-38px;
+  min-height:27px;
+  padding:5px 11px;
+  gap:7px;
+  border:1px solid rgba(220,245,255,.28);
+  border-radius:15px;
+  background:
+    linear-gradient(150deg,rgba(255,255,255,.2),rgba(177,225,244,.07) 48%,rgba(17,42,59,.58)),
+    rgba(26,57,76,.7);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.32),
+    inset 0 -1px 0 rgba(5,20,31,.3),
+    0 4px 14px rgba(0,0,0,.2);
+}
+.buddy .mood-line:before{
+  content:"";
+  position:absolute;
+  inset:1px 10px auto;
+  height:1px;
+  border-radius:100%;
+  background:rgba(255,255,255,.42);
+  pointer-events:none;
+}
+.buddy .mood{
+  color:#e0f3fb;
+  font-size:10px;
+  text-shadow:0 1px 5px rgba(0,0,0,.28);
+}
+.buddy .mood-dot{
+  width:6px;
+  height:6px;
+  box-shadow:0 0 7px currentColor;
+}
