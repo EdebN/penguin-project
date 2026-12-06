@@ -305,7 +305,7 @@ function playDive(forFood=false){
  },920);
 }
 function updateWalkControl(){const button=document.querySelector('[data-action="walk"]');if(button){button.textContent=walking&&!running?'Stop walking':'Walk';button.setAttribute('aria-pressed',String(walking&&!running));button.classList.toggle('active',walking&&!running);}const runButton=document.querySelector('[data-action="run"]');if(runButton){runButton.textContent=walking&&running?'Stop running':'Run';runButton.setAttribute('aria-pressed',String(walking&&running));runButton.classList.toggle('active',walking&&running);}}
-function stopWalking(){if(!walking)return;walking=false;running=false;clearInterval(walkFrameTimer);cancelAnimationFrame(walkRaf);walkRaf=0;walkLastTime=0;frame.style.setProperty('--facing-scale',frame.style.getPropertyValue('--walk-direction')||'1');frame.classList.remove('is-walking','is-running');frame.classList.add('is-facing');updateWalkControl();}
+function stopWalking(){if(!walking)return;walking=false;running=false;clearInterval(walkFrameTimer);cancelAnimationFrame(walkRaf);walkRaf=0;walkLastTime=0;frame.style.setProperty('--facing-scale',String(-(Number(frame.style.getPropertyValue('--walk-direction'))||1)));frame.classList.remove('is-walking','is-running');frame.classList.add('is-facing');updateWalkControl();}
 function startWalking(manual=false,speed=65,mode='walk'){
  if(mode==='run'&&!runFramesReady){ensureRunFrames().then(()=>{if(!walking)startWalking(manual,speed,mode);});return;}
  if(diving||readingState!=='stowed'||sleeping||dancing||document.hidden||frame.classList.contains('is-waving'))return;
