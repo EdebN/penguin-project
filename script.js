@@ -28,6 +28,26 @@ function preload(src){const img=new Image();img.src=src;}
 const walkFrames=Array.from({length:8},(_,i)=>'./assets/walk%20animation/frame-'+(i+1)+'.png');
 const diveFrames=Array.from({length:8},(_,i)=>'./assets/dive/frame-'+(i+1)+'.png');
 const runFrames=Array.from({length:8},(_,i)=>'./assets/running/frame-'+(i+1)+'.png');
+let runFramesReady=false;
+async function ensureRunFrames(){
+ if(runFramesReady||!('ImageDecoder' in window))return;
+ try{
+  const response=await fetch('./assets/running/frame%203%20and%204.webp');
+  if(!response.ok)throw new Error('Could not load the updated running WebP.');
+  const decoder=new ImageDecoder({data:await response.arrayBuffer(),type:'image/webp'});await decoder.tracks.ready;
+  if(decoder.tracks.selectedTrack.frameCount<2)throw new Error('The running WebP needs two frames.');
+  const replacements=[];
+  for(let i=0;i<2;i++){
+   const decoded=await decoder.decode({frameIndex:i}),vf=decoded.image,canvas=document.createElement('canvas');
+   canvas.width=vf.displayWidth;canvas.height=vf.displayHeight;canvas.getContext('2d').drawImage(vf,0,0);
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+   if(!blob)throw new Error('Could not prepare a running frame.');
+   replacements.push(URL.createObjectURL(blob));vf.close();
+  }
+  decoder.close();runFrames[2]=replacements[0];runFrames[3]=replacements[1];runFramesReady=true;preload(runFrames[2]);preload(runFrames[3]);
+ }catch(error){console.warn('Using the PNG running frames instead:',error);}
+}
+ensureRunFrames();
 const jumpFrames=Array.from({length:8},(_,i)=>'./assets/jump/frame-'+(i+1)+'.png');
 const spinFrames=Array.from({length:8},(_,i)=>'./assets/spin%20attack/frame-'+(i+1)+'.png');
 [...Object.values(gazeFrames),...blinkFrames,waveImage.src,reenterImage.src,...walkFrames,...runFrames,...jumpFrames,...spinFrames,...diveFrames].forEach(preload);
@@ -313,6 +333,7 @@ function startWalking(manual=false,speed=65,mode='walk'){
  const min=95,max=box.width-95;
  walkPosition=Math.max(min,Math.min(max,r.left-box.left+r.width/2));
  walkDirection=walkPosition>=(min+max)/2?-1:1;
+ frame.style.setProperty('--walk-direction',String(walkDirection));frame.style.setProperty('--facing-scale',String(walkDirection));
  walking=true;running=mode==='run';frame.classList.toggle('is-running',running);frame.classList.add('is-walking');
  const frames=running?runFrames:walkFrames;let n=0;walkImage.src=frames[0];clearInterval(walkFrameTimer);
  walkFrameTimer=setInterval(()=>{n=(n+1)%frames.length;walkImage.src=frames[n];},running?82:115);
@@ -326,7 +347,8 @@ function startWalking(manual=false,speed=65,mode='walk'){
   if(walkPosition>=bounds){walkPosition=bounds;walkDirection=-1;}
   if(walkPosition<=95){walkPosition=95;walkDirection=1;}
   buddy.style.left=walkPosition+'px';buddy.style.top='47%';buddy.style.transform='translate(-50%,-50%)';
-  frame.style.setProperty('--walk-direction',walkDirection<0?1:-1);
+  frame.style.setProperty('--walk-direction',String(walkDirection));
+  frame.style.setProperty('--facing-scale',String(walkDirection));
   walkRaf=requestAnimationFrame(move);
  }
  walkRaf=requestAnimationFrame(move);
@@ -464,10 +486,16 @@ function renderDodgeHud(){
  $('dodgeStreak').textContent=dodgeStreak;$('dodgeMultiplier').textContent='×'+dodgeMultiplier();
  $('dodgeCoins').textContent=dodgeCoinsThisRun;$('dodgeHud').classList.toggle('is-hot',dodgeStreak>=8);
 }
+function showDodgeText(reward){
+ if(!cursorPoint)return;
+ const pop=document.createElement('div');pop.className='dodge-pop';pop.textContent='DODGE! +'+reward;
+ pop.style.left=cursorPoint.x+'px';pop.style.top=(cursorPoint.y-24)+'px';stage.appendChild(pop);
+ setTimeout(()=>pop.remove(),850);
+}
 function awardDodge(){
  const now=Date.now();if(now-lastDodgeAt>3200)dodgeStreak=0;
  dodgeStreak++;lastDodgeAt=now;const reward=dodgeMultiplier();
- economy.coins+=reward;dodgeCoinsThisRun+=reward;saveEconomy();refreshEconomy();renderDodgeHud();$('dodgeHud').classList.add('show');
+ economy.coins+=reward;dodgeCoinsThisRun+=reward;saveEconomy();refreshEconomy();renderDodgeHud();$('dodgeHud').classList.add('show');showDodgeText(reward);
 }
 const snowballFireInterval=()=>1000/Math.max(.25,Math.min(5,Number(appState.settings.snowballFireRate)||1.5));let snowballFightActive=false;const snowballGear={speed:()=>appState.settings.snowballOwned.includes('turbo-mitts')?1.35:1,burst:()=>appState.settings.snowballOwned.includes('powder-bomb')?2:1};
 function addSnowballAnger(ms){snowballAngerUntil=Math.min(Date.now()+120000,Math.max(Date.now(),snowballAngerUntil)+ms);}
@@ -592,7 +620,7 @@ function updateSnowballPhysics(now){
  const gravity=440,w=stage.clientWidth,h=stage.clientHeight,radius=7;
  const sr=stage.getBoundingClientRect(),pr=frame.getBoundingClientRect();
  // Use the penguin sprite itself, not the much larger wrapper containing its WPM label and mood.
- const spriteSize=spinning?128:153;
+ const spriteSize=153;
  const cx=pr.left-sr.left+pr.width*.5,cy=pr.top-sr.top+pr.height*.5;
  const obstacle={left:cx-spriteSize*.5+spriteSize*.16-radius,right:cx-spriteSize*.5+spriteSize*.84+radius,top:cy-spriteSize*.5+spriteSize*.12-radius,bottom:cy-spriteSize*.5+spriteSize*.91+radius};
  for(const p of snowballProjectiles){
@@ -687,9 +715,9 @@ function renderSnowballShop(){
 $('snowballShopGrid').addEventListener('click',e=>{const button=e.target.closest('[data-snowball-buy]');if(!button)return;const item=SNOWBALL_ITEMS.find(x=>x.id===button.dataset.snowballBuy);if(!item||appState.settings.snowballOwned.includes(item.id)||economy.coins<item.price)return;economy.coins-=item.price;appState.settings.snowballOwned.push(item.id);saveEconomy();saveApp();refreshEconomy();renderSnowballShop();});
 $('fightToggle').addEventListener('click',()=>{
  snowballFightActive=!snowballFightActive;
- $('fightToggle').textContent=snowballFightActive?'End the boss fight':'Start a boss fight';
- $('fightStatusTitle').textContent=snowballFightActive?'Penguinzilla is hunting you':'Peace and quiet';
- $('fightStatusCopy').textContent=snowballFightActive?'It is moving, aiming, jumping and preparing spin bursts. Survive.':'No fight is active. Annoyance can still provoke a throw.';
+ $('fightToggle').textContent=snowballFightActive?'End snowball fight':'Start snowball fight';
+ $('fightStatusTitle').textContent=snowballFightActive?'Snowball fight underway':'Peace and quiet';
+ $('fightStatusCopy').textContent=snowballFightActive?'The penguin is moving, aiming, jumping and launching spin attacks. Survive.':'No fight is active. Annoyance can still provoke a throw.';
  $('fightStatusDot').classList.toggle('active',snowballFightActive);
  if(snowballFightActive){wakeBuddy();lastSnowballAt=0;setMood('annoyed');startBossFight();}else stopBossFight();
  renderSnowballShop();
