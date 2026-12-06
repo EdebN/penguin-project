@@ -482,14 +482,14 @@ function awardDodge(){
 }
 const snowballFireInterval=()=>1000/Math.max(.25,Math.min(5,Number(appState.settings.snowballFireRate)||1.5));let snowballFightActive=false;const snowballGear={speed:()=>appState.settings.snowballOwned.includes('turbo-mitts')?1.35:1,burst:()=>appState.settings.snowballOwned.includes('powder-bomb')?2:1};
 function addSnowballAnger(ms){snowballAngerUntil=Math.min(Date.now()+120000,Math.max(Date.now(),snowballAngerUntil)+ms);}
-function launchSnowball(origin,velocity,manual=false){
+function launchSnowball(origin,velocity,manual=false,volleyId=null){
  if(!origin||!velocity)return;
  // During the boss fight, projectile attacks must not be cancelled by a cosmetic or idle animation.
  if(!snowballFightActive&&(diving||readingState!=='stowed'||frame.classList.contains('is-waving')))return;
  if(!manual&&!snowballFightActive&&(sleeping||dancing))return;
  if(manual){wakeBuddy();}
  const ball=document.createElement('div');ball.className='snowball-projectile';stage.appendChild(ball);
- snowballProjectiles.push({el:ball,x:origin.x,y:origin.y,vx:velocity.x,vy:velocity.y,rotation:0,age:0,owner:manual?'player':'penguin',ignoreBuddyUntil:manual?.08:.32,dead:false,closestCursorDistance:Infinity,dodgeAwarded:false});
+ snowballProjectiles.push({el:ball,x:origin.x,y:origin.y,vx:velocity.x,vy:velocity.y,rotation:0,age:0,owner:manual?'player':'penguin',volleyId,ignoreBuddyUntil:manual?.08:.32,dead:false,closestCursorDistance:Infinity,dodgeAwarded:false});
  if(appState.settings.snowballOwned.includes('blue-ice'))ball.classList.add('is-blue-ice');
  if(appState.settings.snowballOwned.includes('frost-trail'))ball.classList.add('has-frost-trail');
  if(!manual){lastSnowballAt=Date.now();setTimeout(()=>{if(!sleeping&&Date.now()>=snowballAngerUntil)setMood('content');},1400);}
@@ -525,16 +525,17 @@ function throwAimbotAt(projectile){
  const dx=target.x+missX-origin.x,dy=target.y+missY-origin.y;
  launchSnowball(origin,{x:dx/t,y:(dy-.5*gravity*t*t)/t},false);
 }
+let nextSpinVolleyId=1;
 function launchSpinBurst(){
  if(!snowballFightActive)return false;
- const origin=penguinLaunchOrigin(),count=24,ringRadius=82;
- // Fire the complete ring first. Animation state must never decide whether the attack exists.
- const volley=Array.from({length:count},(_,i)=>{
-  const angle=(Math.PI*2*i/count),dx=Math.cos(angle),dy=Math.sin(angle);
-  return {origin:{x:origin.x+dx*ringRadius,y:origin.y+dy*ringRadius},velocity:{x:dx*660,y:dy*660-55}};
- });
+ const origin=penguinLaunchOrigin(),count=24,volleyId=nextSpinVolleyId++;
+ // Launch every spoke from one point so the full 360-degree ring expands visibly.
+ // Same-volley projectiles are exempt from snowball-to-snowball collision.
  let launched=0;
- for(const shot of volley){if(launchSnowball(shot.origin,shot.velocity,false)!==false)launched++;}
+ for(let i=0;i<count;i++){
+  const angle=Math.PI*2*i/count,dx=Math.cos(angle),dy=Math.sin(angle);
+  if(launchSnowball(origin,{x:dx*660,y:dy*660-55},false,volleyId)!==false)launched++;
+ }
  // The visual spin is secondary; cooldowns or another animation cannot cancel the projectile ring.
  playCombatAnimation('spin');
  return launched===count;
@@ -637,6 +638,10 @@ function updateSnowballPhysics(now){
   const cursorRect=cursorPoint?{left:cursorPoint.x-15,right:cursorPoint.x+15,top:cursorPoint.y-15,bottom:cursorPoint.y+15}:null;
   const hitsCursor=p.owner==='penguin'&&cursorRect&&segmentHitsRect(oldX,oldY,p.x,p.y,cursorRect);
   const hitsEdge=p.x<=radius||p.y<=radius||p.x>=w-radius||p.y>=h-radius;
+  if(hitsCursor&&dodgeStreak>0){
+   // A direct hit breaks the current dodge combo, but earned coins remain banked.
+   dodgeStreak=0;lastDodgeAt=0;renderDodgeHud();
+  }
   if(hitsBuddy||hitsCursor||hitsEdge){p.dead=true;p.el.remove();snowballImpact(Math.max(4,Math.min(w-4,p.x)),Math.max(4,Math.min(h-4,p.y)));}
  }
  // TODO(native macOS): test projectile paths against other visible NSWindow frames; the browser preview cannot inspect desktop windows.
@@ -645,6 +650,7 @@ function updateSnowballPhysics(now){
   const a=snowballProjectiles[i];if(a.dead)continue;
   for(let j=i+1;j<snowballProjectiles.length;j++){
    const b=snowballProjectiles[j];if(b.dead)continue;
+   if(a.volleyId!==null&&a.volleyId===b.volleyId)continue;
    if(Math.hypot(a.x-b.x,a.y-b.y)<=radius*2){
     a.dead=b.dead=true;a.el.remove();b.el.remove();
     snowballImpact((a.x+b.x)/2,(a.y+b.y)/2);break;
