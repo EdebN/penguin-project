@@ -514,3 +514,7 @@
 html.snowball-fight-active .controls,html.snowball-fight-active .topbar,html.snowball-fight-active .stage-head,html.snowball-fight-active .type-test,html.snowball-fight-active footer{pointer-events:none;opacity:.42}
 html.snowball-fight-active .stage{cursor:crosshair}html.snowball-fight-active .buddy{cursor:pointer}
 @media(prefers-reduced-motion:reduce){.dodge-hud:after{animation:none}}
+
+html.snowball-fight-active .stats-overlay{pointer-events:none;background:rgba(8,11,16,.28);backdrop-filter:blur(2px)}
+html.snowball-fight-active .stats-window{pointer-events:none}
+html.snowball-fight-active #closeStats{pointer-events:auto}
