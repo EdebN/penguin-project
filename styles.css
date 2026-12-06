@@ -501,3 +501,16 @@
   .buddy #wpmCard:after,.buddy .mood-line:after{animation:none}
   .buddy{transition:none}
 }
+
+
+/* Dodge counter: match the animated liquid-glass WPM and mood pills. */
+.dodge-hud{isolation:isolate;overflow:hidden;position:absolute;z-index:40;left:16px;top:16px;display:flex;align-items:center;gap:9px;padding:9px 13px;border:1px solid rgba(239,250,255,.48);border-radius:12px;background:linear-gradient(132deg,rgba(255,255,255,.34),rgba(255,255,255,.08) 35%,transparent 58%),linear-gradient(315deg,rgba(117,205,239,.2),transparent 60%),rgba(207,239,250,.12);-webkit-backdrop-filter:blur(22px) saturate(190%) contrast(108%);backdrop-filter:blur(22px) saturate(190%) contrast(108%);box-shadow:inset 0 1px 1px rgba(255,255,255,.62),inset 0 -1px 1px rgba(255,255,255,.13),0 8px 24px rgba(1,12,22,.24);color:#f5fcff;font:10px 'DM Mono';opacity:0;transform:translateY(-7px) scale(.98);transition:opacity .22s ease,transform .28s cubic-bezier(.2,.78,.24,1),border-color .2s;pointer-events:none}
+.dodge-hud:after{content:"";position:absolute;z-index:0;inset:-80% -45%;pointer-events:none;background:linear-gradient(108deg,transparent 38%,rgba(255,255,255,.02) 44%,rgba(255,255,255,.3) 50%,rgba(190,237,255,.08) 55%,transparent 62%);transform:translateX(-48%) rotate(8deg);animation:liquid-glass-sheen 7s ease-in-out infinite}
+.dodge-hud>*{position:relative;z-index:1}.dodge-hud.show{opacity:1;transform:translateY(0) scale(1)}
+.dodge-hud .dodge-label{font-size:8px;letter-spacing:.12em;color:rgba(247,252,255,.78)}.dodge-hud>b{font-size:17px;color:#fff;text-shadow:0 1px 12px rgba(183,235,255,.38)}
+.dodge-hud>span:nth-of-type(2){color:#e5f8ff;font-weight:700}.dodge-hud small{color:rgba(247,252,255,.8);font-size:9px}.dodge-hud small b{color:#fff}
+.dodge-hud.is-hot{border-color:rgba(255,232,190,.8);box-shadow:inset 0 1px 1px rgba(255,255,255,.68),0 0 22px rgba(242,210,139,.25),0 8px 24px rgba(1,12,22,.24)}
+/* During a fight, only the arena and penguin accept pointer input. */
+html.snowball-fight-active .controls,html.snowball-fight-active .topbar,html.snowball-fight-active .stage-head,html.snowball-fight-active .type-test,html.snowball-fight-active footer{pointer-events:none;opacity:.42}
+html.snowball-fight-active .stage{cursor:crosshair}html.snowball-fight-active .buddy{cursor:pointer}
+@media(prefers-reduced-motion:reduce){.dodge-hud:after{animation:none}}
