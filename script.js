@@ -483,8 +483,10 @@ function awardDodge(){
 const snowballFireInterval=()=>1000/Math.max(.25,Math.min(5,Number(appState.settings.snowballFireRate)||1.5));let snowballFightActive=false;const snowballGear={speed:()=>appState.settings.snowballOwned.includes('turbo-mitts')?1.35:1,burst:()=>appState.settings.snowballOwned.includes('powder-bomb')?2:1};
 function addSnowballAnger(ms){snowballAngerUntil=Math.min(Date.now()+120000,Math.max(Date.now(),snowballAngerUntil)+ms);}
 function launchSnowball(origin,velocity,manual=false){
- if(!origin||!velocity||diving||readingState!=='stowed'||(!snowballFightActive&&frame.classList.contains('is-waving')))return;
- if(!manual&&(sleeping||dancing))return;
+ if(!origin||!velocity)return;
+ // During the boss fight, projectile attacks must not be cancelled by a cosmetic or idle animation.
+ if(!snowballFightActive&&(diving||readingState!=='stowed'||frame.classList.contains('is-waving')))return;
+ if(!manual&&!snowballFightActive&&(sleeping||dancing))return;
  if(manual){wakeBuddy();}
  const ball=document.createElement('div');ball.className='snowball-projectile';stage.appendChild(ball);
  snowballProjectiles.push({el:ball,x:origin.x,y:origin.y,vx:velocity.x,vy:velocity.y,rotation:0,age:0,owner:manual?'player':'penguin',ignoreBuddyUntil:manual?.08:.32,dead:false,closestCursorDistance:Infinity,dodgeAwarded:false});
@@ -524,14 +526,17 @@ function throwAimbotAt(projectile){
  launchSnowball(origin,{x:dx/t,y:(dy-.5*gravity*t*t)/t},false);
 }
 function launchSpinBurst(){
- const origin=penguinLaunchOrigin(),count=24,ringRadius=82;if(!playCombatAnimation('spin'))return false;
- // Build the entire 360-degree volley from a single captured origin.
+ if(!snowballFightActive)return false;
+ const origin=penguinLaunchOrigin(),count=24,ringRadius=82;
+ // Fire the complete ring first. Animation state must never decide whether the attack exists.
  const volley=Array.from({length:count},(_,i)=>{
   const angle=(Math.PI*2*i/count),dx=Math.cos(angle),dy=Math.sin(angle);
   return {origin:{x:origin.x+dx*ringRadius,y:origin.y+dy*ringRadius},velocity:{x:dx*660,y:dy*660-55}};
  });
  let launched=0;
  for(const shot of volley){if(launchSnowball(shot.origin,shot.velocity,false)!==false)launched++;}
+ // The visual spin is secondary; cooldowns or another animation cannot cancel the projectile ring.
+ playCombatAnimation('spin');
  return launched===count;
 }
 
@@ -721,7 +726,7 @@ function snowballBehaviour(now){
 
 
  const dt=Math.min(1.5,(now-snowballLoopAt)/1000);snowballLoopAt=now;
- const enabled=(snowballFightActive||appState.settings.autoBehaviour)&&!appState.settings.quietMode&&!appState.settings.reducedMotion&&!document.hidden&&$('statsOverlay').hidden&&!sleeping&&!diving&&!dancing&&readingState==='stowed';
+ const enabled=snowballFightActive?!document.hidden:(appState.settings.autoBehaviour&&!appState.settings.quietMode&&!appState.settings.reducedMotion&&!document.hidden&&$('statsOverlay').hidden&&!sleeping&&!diving&&!dancing&&readingState==='stowed');
  if(!enabled){hoverAnnoyance=Math.max(0,hoverAnnoyance-dt*.45);return;}
  if(cursorPoint){const b=buddy.getBoundingClientRect(),r=stage.getBoundingClientRect(),px=b.left-r.left+b.width/2,py=b.top-r.top+b.height/2,distance=Math.hypot(cursorPoint.x-px,cursorPoint.y-py);
   if(distance<105){hoverAnnoyance=Math.min(4,hoverAnnoyance+dt);if(hoverAnnoyance>=3){addSnowballAnger(24000);hoverAnnoyance=0;}}else hoverAnnoyance=Math.max(0,hoverAnnoyance-dt*.7);}
