@@ -360,3 +360,13 @@
   white-space:nowrap;
   pointer-events:none;
 }
+
+
+/* Lightweight overhead tracking: anchor labels to the moving companion wrapper,
+   not the animated sprite layer. This avoids nested transform/compositing lag. */
+.buddy{width:153px;height:153px;display:block}
+.buddy #penguinFrame{position:absolute;left:0;top:0}
+.buddy #wpmCard{position:absolute;z-index:12;left:50%;top:-42px;transform:translateX(-50%);margin:0;white-space:nowrap;pointer-events:none}
+.buddy .mood-line{position:absolute;z-index:12;left:50%;bottom:-22px;transform:translateX(-50%);white-space:nowrap;pointer-events:none}
+.buddy.is-jumping{translate:0 -38px}
+.penguin-frame.is-jumping{transform:scale(var(--buddy-scale))!important}
