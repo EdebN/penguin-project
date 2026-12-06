@@ -49,3 +49,8 @@ Then open http://localhost:8000.
 ## Current implementation boundaries
 
 The native monitor and dashboard are now connected, but the native app still needs a macOS build-and-runtime pass on a real Mac with Input Monitoring permission. The browser preview contains the detailed supplied eye-frame and animated WebP work; those specific assets have not yet been wired into the native Swift window. Cursor-following eye animation, richer room/environment progression, hourly activity breakdowns, streak/calendar visualisation, and advanced animation controls remain follow-on work rather than being represented as complete.
+
+
+## Native desktop companion TODO
+
+- [ ] Detect visible macOS windows, track their screen bounds, and let the penguin jump onto and land on window edges. This must be implemented in the native AppKit companion using macOS window information/accessibility APIs. The browser preview cannot inspect other applications' windows.
