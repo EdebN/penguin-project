@@ -488,7 +488,7 @@ function launchSnowball(origin,velocity,manual=false,volleyId=null){
  if(!snowballFightActive&&(diving||readingState!=='stowed'||frame.classList.contains('is-waving')))return;
  if(!manual&&!snowballFightActive&&(sleeping||dancing))return;
  if(manual){wakeBuddy();}
- const ball=document.createElement('div');ball.className='snowball-projectile';stage.appendChild(ball);
+ const ball=document.createElement('div');ball.className='snowball-projectile';const sprite=document.createElement('img');sprite.src='./assets/snowball.png';sprite.alt='';sprite.draggable=false;ball.appendChild(sprite);stage.appendChild(ball);
  snowballProjectiles.push({el:ball,x:origin.x,y:origin.y,vx:velocity.x,vy:velocity.y,rotation:0,age:0,owner:manual?'player':'penguin',volleyId,ignoreBuddyUntil:manual?.08:.32,dead:false,closestCursorDistance:Infinity,dodgeAwarded:false});
  if(appState.settings.snowballOwned.includes('blue-ice'))ball.classList.add('is-blue-ice');
  if(appState.settings.snowballOwned.includes('frost-trail'))ball.classList.add('has-frost-trail');
@@ -572,6 +572,8 @@ stage.addEventListener('pointermove',e=>{
 function snowballImpact(x,y){
  const burst=document.createElement('div');burst.className='snowball-impact';burst.style.left=x+'px';burst.style.top=y+'px';
  const started=performance.now(),boost=snowballGear.burst(),gravity=680;
+ const explosionFrames=Array.from({length:7},(_,i)=>'./assets/snowball%20explode/frame-'+(i+2)+'.png');
+ const explosion=document.createElement('img');explosion.className='snowball-explosion-animation';explosion.src=explosionFrames[0];explosion.alt='';explosion.draggable=false;burst.appendChild(explosion);
  const particles=[];
  const count=Math.round(26*boost);
  for(let i=0;i<count;i++){
@@ -591,6 +593,8 @@ function snowballImpact(x,y){
  const ring=document.createElement('span');ring.className='snow-ring';burst.appendChild(ring);stage.appendChild(burst);
  function scatter(now){
   const t=(now-started)/1000;if(t>.78){burst.remove();return;}
+  const frameIndex=Math.min(explosionFrames.length-1,Math.floor(t/.075));
+  if(explosion.dataset.frame!==String(frameIndex)){explosion.dataset.frame=String(frameIndex);explosion.src=explosionFrames[frameIndex];}
   for(const p of particles){
    const px=p.vx*t,py=p.vy*t+.5*gravity*t*t;
    p.rotation+=p.spin/60;
