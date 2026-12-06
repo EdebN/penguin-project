@@ -337,3 +337,26 @@
   transform:translate(-50%,-50%);
   image-rendering:pixelated;pointer-events:none;
 }
+
+
+/* Keep the WPM and mood labels attached to the penguin's animated frame.
+   They now inherit jump, spin, walk and other frame transforms instead of lagging behind. */
+.penguin-frame #wpmCard{
+  position:absolute;
+  z-index:12;
+  left:50%;
+  top:-42px;
+  transform:translateX(-50%);
+  margin:0;
+  white-space:nowrap;
+  pointer-events:none;
+}
+.penguin-frame .mood-line{
+  position:absolute;
+  z-index:12;
+  left:50%;
+  bottom:-22px;
+  transform:translateX(-50%);
+  white-space:nowrap;
+  pointer-events:none;
+}
