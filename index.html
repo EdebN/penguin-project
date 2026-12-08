@@ -31,6 +31,7 @@
       <section class="stage-wrap">
         <div class="stage-head"><div><span class="eyebrow">LIVE CANVAS</span><h2>Your desktop buddy</h2></div><span class="preview-tag">PREVIEW</span></div>
         <div class="stage" id="stage">
+          <canvas class="ambient-canvas" id="ambientCanvas" aria-hidden="true"></canvas>
           <div class="buddy" id="buddy">
             <div class="wpm-card" id="wpmCard"><strong id="wpmNumber">0</strong><span>AVG WPM</span></div>
             <div class="penguin-frame" id="penguinFrame">
@@ -88,6 +89,7 @@
         </section>
         <section class="menu-page" data-page-content="settings" hidden>
           <div class="page-intro"><span class="ice-kicker">MAKE IT YOURS</span><h3>Settings & privacy</h3></div>
+          <section class="ambient-settings"><div class="page-intro"><span class="ice-kicker">A LITTLE ATMOSPHERE</span><h3>Ambient effects</h3></div><label class="setting-row"><span><b>Ambient effect</b><small>Subtle particles around the penguin only.</small></span><select id="ambientEffect"><option value="off">Off</option><option value="snow">Gentle snowfall</option><option value="fireflies">Fireflies</option><option value="sparkles">Soft sparkles</option><option value="notes">Music notes</option></select></label></section>
           <div class="settings-list">
             <label class="setting-row"><span><b>Sound effects</b><small>Quiet, optional feedback for typing and achievements.</small></span><input id="soundEnabled" type="checkbox"></label>
             <label class="setting-row"><span><b>Reduced motion</b><small>Disable automatic wandering and soften transitions.</small></span><input id="reducedMotion" type="checkbox"></label>
