@@ -385,7 +385,7 @@ appState.settings.autoBehaviour=appState.settings.autoBehaviour!==false;
 appState.settings.needsEnabled=appState.settings.needsEnabled!==false;
 appState.settings.autoDance=appState.settings.autoDance!==false;
 appState.settings.behaviourFrequency=Number.isFinite(Number(appState.settings.behaviourFrequency))?Number(appState.settings.behaviourFrequency):50;
-appState.settings.snowballFireRate=Math.max(.25,Math.min(5,Number(appState.settings.snowballFireRate)||1.5));appState.settings.snowballAimVariance=Math.max(0,Math.min(35,Number(appState.settings.snowballAimVariance)||0));appState.settings.snowballOwned=Array.isArray(appState.settings.snowballOwned)?appState.settings.snowballOwned:[];
+appState.settings.snowballFireRate=Math.max(.25,Math.min(5,Number(appState.settings.snowballFireRate)||1.5));appState.settings.snowballAimVariance=Math.max(0,Math.min(35,Number(appState.settings.snowballAimVariance)||0));
 let lastAutonomousAction=0,danceTimer=0,danceFrameTimer=0,dancing=false;
 const danceFrames=Array.from({length:8},(_,i)=>'./assets/dancing/frame-'+(i+1)+'.png');
 danceFrames.forEach(preload);
@@ -493,7 +493,7 @@ function awardDodge(){
  dodgeStreak++;lastDodgeAt=now;const reward=dodgeMultiplier();
  economy.coins+=reward;dodgeCoinsThisRun+=reward;saveEconomy();refreshEconomy();renderDodgeHud();$('dodgeHud').classList.add('show');showDodgeText(reward);
 }
-const snowballFireInterval=()=>1000/Math.max(.25,Math.min(5,Number(appState.settings.snowballFireRate)||1.5));let snowballFightActive=false;const snowballGear={speed:()=>appState.settings.snowballOwned.includes('turbo-mitts')?1.35:1,burst:()=>appState.settings.snowballOwned.includes('powder-bomb')?2:1};
+const snowballFireInterval=()=>1000/Math.max(.25,Math.min(5,Number(appState.settings.snowballFireRate)||1.5));let snowballFightActive=false;
 function addSnowballAnger(ms){snowballAngerUntil=Math.min(Date.now()+120000,Math.max(Date.now(),snowballAngerUntil)+ms);updateDodgeHudVisibility();}
 function launchSnowball(origin,velocity,manual=false,volleyId=null){
  if(!origin||!velocity)return;
@@ -516,13 +516,13 @@ function penguinLaunchOrigin(){
 function throwSnowballAt(point,manual=false){
  if(!point)return;
  const origin=penguinLaunchOrigin(),dx=point.x-origin.x,dy=point.y-origin.y;
- const speed=1150*snowballGear.speed(),gravity=440;
+ const speed=1150,gravity=440;
  const time=Math.max(.12,Math.hypot(dx,dy)/speed);
  // Solve the launch velocity so the snowball reaches the requested point despite gravity.
  launchSnowball(origin,{x:dx/time,y:(dy-.5*gravity*time*time)/time},manual);
 }
 function throwAimbotAt(projectile){
- const origin=penguinLaunchOrigin(),speed=1500*snowballGear.speed(),gravity=440;
+ const origin=penguinLaunchOrigin(),speed=1500,gravity=440;
  let t=Math.max(.08,Math.hypot(projectile.x-origin.x,projectile.y-origin.y)/speed);
  let target={x:projectile.x,y:projectile.y};
  for(let i=0;i<12;i++){
@@ -584,7 +584,7 @@ stage.addEventListener('pointermove',e=>{
 });
 function snowballImpact(x,y){
  const burst=document.createElement('div');burst.className='snowball-impact';burst.style.left=x+'px';burst.style.top=y+'px';
- const started=performance.now(),boost=snowballGear.burst(),gravity=680;
+ const started=performance.now(),boost=1,gravity=680;
  const explosionFrames=Array.from({length:7},(_,i)=>'./assets/snowball%20explode/frame-'+(i+2)+'.png');
  const explosion=document.createElement('img');explosion.className='snowball-explosion-animation';explosion.src=explosionFrames[0];explosion.alt='';explosion.draggable=false;burst.appendChild(explosion);
  const particles=[];
@@ -698,10 +698,10 @@ function finishSnowballGesture(e){
  snowballGesture=null;if(heldSnowball){heldSnowball.remove();heldSnowball=null;}
  stage.classList.remove('snowball-aiming');
  if(length<14){
-  if(snowballFightActive){const target=penguinLaunchOrigin(),tx=target.x-origin.x,ty=target.y-origin.y,mag=Math.max(1,Math.hypot(tx,ty)),speed=1050*snowballGear.speed();launchSnowball(origin,{x:tx/mag*speed,y:ty/mag*speed},true);}
+  if(snowballFightActive){const target=penguinLaunchOrigin(),tx=target.x-origin.x,ty=target.y-origin.y,mag=Math.max(1,Math.hypot(tx,ty)),speed=1050;launchSnowball(origin,{x:tx/mag*speed,y:ty/mag*speed},true);}
   return;
  }
- const speed=Math.min(2100,1250+length*1.6)*snowballGear.speed();
+ const speed=Math.min(2100,1250+length*1.6);
  launchSnowball(origin,{x:dx/length*speed,y:dy/length*speed},true);
 }
 stage.addEventListener('pointerup',finishSnowballGesture);
@@ -723,18 +723,7 @@ function getAimbotTarget(){
  threats.sort((a,b)=>a.time-b.time);
  return threats[0].p;
 }
-/* Snowball arena and equipment shop. */
-const SNOWBALL_ITEMS=[
- {id:'turbo-mitts',name:'Turbo mittens',price:90,art:'✦',detail:'35% faster penguin throws.'},
- {id:'powder-bomb',name:'Powder-burst snowballs',price:120,art:'❄',detail:'Twice as many impact fragments.'},
- {id:'blue-ice',name:'Blue-ice ammunition',price:55,art:'◆',detail:'A colder blue projectile finish.'},
- {id:'frost-trail',name:'Frost trail',price:75,art:'✧',detail:'A sparkling trail behind each throw.'}
-];
-function renderSnowballShop(){
- $('snowballShopCoins').textContent=economy.coins;
- $('snowballShopGrid').innerHTML=SNOWBALL_ITEMS.map(item=>{const owned=appState.settings.snowballOwned.includes(item.id),affordable=economy.coins>=item.price;return '<article class="snowball-item"><span class="snowball-item-art">'+item.art+'</span><div class="snowball-item-copy"><b>'+item.name+'</b><small>'+item.detail+'</small><strong>'+item.price+' coins</strong></div><button type="button" data-snowball-buy="'+item.id+'" '+(owned||!affordable?'disabled':'')+'>'+(owned?'Owned':affordable?'Buy':'Need coins')+'</button></article>';}).join('');
-}
-$('snowballShopGrid').addEventListener('click',e=>{const button=e.target.closest('[data-snowball-buy]');if(!button)return;const item=SNOWBALL_ITEMS.find(x=>x.id===button.dataset.snowballBuy);if(!item||appState.settings.snowballOwned.includes(item.id)||economy.coins<item.price)return;economy.coins-=item.price;appState.settings.snowballOwned.push(item.id);saveEconomy();saveApp();refreshEconomy();renderSnowballShop();});
+/* Snowball arena controls. */
 function setSnowballFightActive(active){
  snowballFightActive=active;document.documentElement.classList.toggle('snowball-fight-active',active);
  $('fightToggle').textContent=active?'End snowball fight':'Start snowball fight';
