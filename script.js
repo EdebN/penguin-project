@@ -503,8 +503,7 @@ function launchSnowball(origin,velocity,manual=false,volleyId=null){
  if(manual){wakeBuddy();}
  const ball=document.createElement('div');ball.className='snowball-projectile';const sprite=document.createElement('img');sprite.src='./assets/snowball.png';sprite.alt='';sprite.draggable=false;ball.appendChild(sprite);stage.appendChild(ball);
  snowballProjectiles.push({el:ball,x:origin.x,y:origin.y,vx:velocity.x,vy:velocity.y,rotation:0,age:0,owner:manual?'player':'penguin',volleyId,ignoreBuddyUntil:manual?.08:.32,dead:false,closestCursorDistance:Infinity,dodgeAwarded:false});
- if(appState.settings.snowballOwned.includes('blue-ice'))ball.classList.add('is-blue-ice');
- if(appState.settings.snowballOwned.includes('frost-trail'))ball.classList.add('has-frost-trail');
+
  if(!manual){lastSnowballAt=Date.now();setTimeout(()=>{if(!sleeping&&Date.now()>=snowballAngerUntil)setMood('content');},1400);}
  return true;
 }
@@ -731,12 +730,12 @@ function setSnowballFightActive(active){
  $('fightStatusCopy').textContent=active?'Drag to aim and throw; quick-click the arena to throw at the penguin. Click the penguin for its stats. Press Escape to end the fight.':'No fight is active. Annoyance can still provoke a throw.';
  $('fightStatusDot').classList.toggle('active',active);
  if(active){wakeBuddy();lastSnowballAt=0;setMood('annoyed');closeStats();startBossFight();}else stopBossFight();
- renderSnowballShop();
+
 }
 $('fightToggle').addEventListener('click',()=>setSnowballFightActive(!snowballFightActive));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&snowballFightActive){e.preventDefault();setSnowballFightActive(false);}});
-document.querySelectorAll('[data-page]').forEach(button=>button.addEventListener('click',()=>{if(button.dataset.page==='snowball')renderSnowballShop();}));
-renderSnowballShop();
+
+
 
 let snowballLoopAt=performance.now();
 function snowballBehaviour(now){
