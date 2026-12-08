@@ -172,6 +172,71 @@ const priorApp=loadApp();
 let appState={xp:Number(priorApp.xp)||0,sessions:Number(priorApp.sessions)||0,history:Array.isArray(priorApp.history)?priorApp.history:[],settings:{sound:false,reducedMotion:false,highContrast:false,largeText:false,quietMode:false,sessionTimeoutSec:60,overheadDisplay:'wpm',overheadLabel:'',homeWidgets:['words','average','coins','sessions'],...(priorApp.settings||{})},achievements:priorApp.achievements||{},daily:priorApp.daily||{}};
 if(!Array.isArray(appState.settings.homeWidgets))appState.settings.homeWidgets=['words','average','coins','sessions'];
 let appLastInput=0,appLastLength=0,sessionActive=false,sessionLastInput=0;
+let ambientParticles=[],ambientLastFrame=0,ambientSpawnCarry=0;
+const ambientCanvas=$('ambientCanvas'),ambientCtx=ambientCanvas.getContext('2d');
+const AMBIENT_LIMIT=34;
+function resizeAmbientCanvas(){
+ const rect=stage.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);
+ ambientCanvas.width=Math.max(1,Math.round(rect.width*dpr));ambientCanvas.height=Math.max(1,Math.round(rect.height*dpr));
+ ambientCtx.setTransform(dpr,0,0,dpr,0,0);
+}
+window.addEventListener('resize',resizeAmbientCanvas,{passive:true});
+resizeAmbientCanvas();
+function ambientOrigin(){
+ const r=buddy.getBoundingClientRect(),s=stage.getBoundingClientRect();
+ return {x:r.left-s.left+r.width/2,y:r.top-s.top+r.height*.48};
+}
+function sampleAmbientPosition(){
+ const origin=ambientOrigin();
+ // Gaussian radial sampling creates a soft, irregular field rather than a hard-edged box.
+ const u=Math.max(.0001,Math.random()),v=Math.random();
+ const radius=Math.min(2.45,Math.sqrt(-2*Math.log(u)))*42;
+ const angle=v*Math.PI*2;
+ return {x:origin.x+Math.cos(angle)*radius,y:origin.y+Math.sin(angle)*radius*.72};
+}
+function spawnAmbientParticle(type){
+ const p=sampleAmbientPosition(),styles={
+  snow:{life:5+Math.random()*5,size:1+Math.random()*1.4,vx:-5+Math.random()*10,vy:8+Math.random()*13,kind:'dot'},
+  fireflies:{life:4+Math.random()*4,size:1.3+Math.random()*1.2,vx:-3+Math.random()*6,vy:-3+Math.random()*6,kind:'glow'},
+  sparkles:{life:1.1+Math.random()*1.4,size:1+Math.random()*1.5,vx:-2+Math.random()*4,vy:-5-Math.random()*5,kind:'star'},
+  notes:{life:2.5+Math.random()*2,size:5+Math.random()*2,vx:-4+Math.random()*8,vy:-10-Math.random()*7,kind:'note'}
+ };
+ const style=styles[type];if(!style)return;
+ ambientParticles.push({...p,...style,age:0,phase:Math.random()*Math.PI*2,drift:Math.random()*2-1});
+ if(ambientParticles.length>AMBIENT_LIMIT)ambientParticles.shift();
+}
+function drawAmbientParticle(p){
+ const life=p.age/p.life,fade=Math.min(1,p.age/.55,(1-life)*2.8),alpha=Math.max(0,fade)*.48;
+ ambientCtx.save();ambientCtx.globalAlpha=alpha;
+ if(p.kind==='dot'){
+  ambientCtx.fillStyle='#e8f7ff';ambientCtx.fillRect(Math.round(p.x),Math.round(p.y),p.size,p.size);
+ }else if(p.kind==='glow'){
+  ambientCtx.shadowBlur=9;ambientCtx.shadowColor='#d8f5b5';ambientCtx.fillStyle='#e8ffd0';ambientCtx.beginPath();ambientCtx.arc(p.x,p.y,p.size,0,Math.PI*2);ambientCtx.fill();
+ }else if(p.kind==='star'){
+  ambientCtx.strokeStyle='#e9f5ff';ambientCtx.lineWidth=1;ambientCtx.beginPath();ambientCtx.moveTo(p.x-p.size,p.y);ambientCtx.lineTo(p.x+p.size,p.y);ambientCtx.moveTo(p.x,p.y-p.size);ambientCtx.lineTo(p.x,p.y+p.size);ambientCtx.stroke();
+ }else{
+  ambientCtx.fillStyle='#e7f3ff';ambientCtx.font='10px sans-serif';ambientCtx.fillText('♪',p.x,p.y);
+ }
+ ambientCtx.restore();
+}
+function ambientLoop(now){
+ requestAnimationFrame(ambientLoop);
+ const dt=Math.min(.05,Math.max(0,(now-(ambientLastFrame||now))/1000));ambientLastFrame=now;
+ const type=appState.settings.ambientEffect||'off';
+ ambientCtx.clearRect(0,0,ambientCanvas.width,ambientCanvas.height);
+ if(type==='off'||appState.settings.reducedMotion||document.hidden){ambientParticles.length=0;ambientSpawnCarry=0;return;}
+ const rates={snow:2.4,fireflies:1.1,sparkles:2.0,notes:.8};
+ ambientSpawnCarry+=dt*rates[type];
+ while(ambientSpawnCarry>=1){spawnAmbientParticle(type);ambientSpawnCarry-=1;}
+ const width=stage.clientWidth,height=stage.clientHeight;
+ ambientParticles=ambientParticles.filter(p=>p.age<p.life&&p.x>-12&&p.x<width+12&&p.y>-18&&p.y<height+18);
+ for(const p of ambientParticles){
+  p.age+=dt;p.phase+=dt*1.7;p.x+=(p.vx+Math.sin(p.phase)*p.drift*5)*dt;p.y+=p.vy*dt;
+  drawAmbientParticle(p);
+ }
+}
+requestAnimationFrame(ambientLoop);
+
 const HOME_WIDGETS=[
  {id:'words',label:'Lifetime words',value:()=>economy.lifetimeWords},
  {id:'average',label:'Average speed',value:()=>lifetimeWpm()+' WPM'},
@@ -234,9 +299,10 @@ function checkAchievements(){let changed=false;for(const [id,, ,test] of achieve
 function renderInsights(){const keyTotal=Math.max(1,economy.keysPressed),accuracy=Math.max(0,Math.round((1-economy.backspaces/keyTotal)*100));$('insightAccuracy').textContent=accuracy+'%';$('dashAccuracy').textContent=accuracy+'%';$('insightSession').textContent=(appState.sessions?Math.round(economy.lifetimeActiveMs/60000/appState.sessions):0)+' min';const letters=Object.entries(economy.letterCounts).sort((a,b)=>b[1]-a[1]);$('insightLetter').textContent=letters[0]?letters[0][0].toUpperCase():'—';const samples=window.typingBuddySamples||[];if(samples.length>2){const avg=samples.reduce((a,b)=>a+b,0)/samples.length,sd=Math.sqrt(samples.reduce((a,b)=>a+(b-avg)**2,0)/samples.length);$('insightConsistency').textContent=sd<6?'Steady':sd<13?'Variable':'Still finding a rhythm';}else $('insightConsistency').textContent='Not enough data';const max=letters.length?letters[0][1]:1;$('letterBars').innerHTML=letters.slice(0,8).map(([l,n])=>'<div class="letter-bar"><b>'+l.toUpperCase()+'</b><span><i style="width:'+(n/max*100)+'%"></i></span><small>'+n+'</small></div>').join('')||'<p>Start typing to build your letter profile.</p>';const days=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');return {label:d.toLocaleDateString(undefined,{weekday:'short'}),count:Number(appState.history.find(x=>x.date===k)?.chars||0)};});const maxDay=Math.max(1,...days.map(x=>x.count));$('activityBars').innerHTML=days.map(d=>'<div class="activity-day"><span>'+d.label+'</span><i><b style="height:'+(d.count/maxDay*100)+'%"></b></i><small>'+d.count+'</small></div>').join('');}
 function recordHistory(delta,elapsed){const day=localDay();let row=appState.history.find(x=>x.date===day);if(!row){row={date:day,chars:0,activeMs:0};appState.history.push(row);}row.chars+=delta;row.activeMs+=elapsed;appState.history=appState.history.slice(-30);saveApp();}
 function playTone(freq=520,duration=.06){if(!appState.settings.sound)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const ctx=new C(),osc=ctx.createOscillator(),gain=ctx.createGain();osc.frequency.value=freq;gain.gain.setValueAtTime(.03,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+duration);osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+duration);osc.onended=()=>ctx.close();}catch{}}
-function applySettings(){document.body.classList.toggle('high-contrast',appState.settings.highContrast);document.body.classList.toggle('large-text',appState.settings.largeText);for(const [id,key] of Object.entries({soundEnabled:'sound',reducedMotion:'reducedMotion',highContrast:'highContrast',largeText:'largeText',quietMode:'quietMode'}))$(id).checked=!!appState.settings[key];$('sessionTimeout').value=String(appState.settings.sessionTimeoutSec||60);$('overheadDisplay').value=appState.settings.overheadDisplay||'wpm';$('overheadLabel').value=appState.settings.overheadLabel||'';renderOverhead();renderHomeWidgets();}
+function applySettings(){$('ambientEffect').value=appState.settings.ambientEffect||'off';document.body.classList.toggle('high-contrast',appState.settings.highContrast);document.body.classList.toggle('large-text',appState.settings.largeText);for(const [id,key] of Object.entries({soundEnabled:'sound',reducedMotion:'reducedMotion',highContrast:'highContrast',largeText:'largeText',quietMode:'quietMode'}))$(id).checked=!!appState.settings[key];$('sessionTimeout').value=String(appState.settings.sessionTimeoutSec||60);$('overheadDisplay').value=appState.settings.overheadDisplay||'wpm';$('overheadLabel').value=appState.settings.overheadLabel||'';renderOverhead();renderHomeWidgets();}
 for(const [id,key] of Object.entries({soundEnabled:'sound',reducedMotion:'reducedMotion',highContrast:'highContrast',largeText:'largeText',quietMode:'quietMode'}))$(id).addEventListener('change',e=>{appState.settings[key]=e.target.checked;saveApp();applySettings();if(key==='reducedMotion'||key==='quietMode'){stopWalking();scheduleWalk();}});
 $('sessionTimeout').addEventListener('change',e=>{appState.settings.sessionTimeoutSec=Number(e.target.value);saveApp();});
+$('ambientEffect').addEventListener('change',e=>{appState.settings.ambientEffect=e.target.value;ambientParticles.length=0;saveApp();});
 $('overheadDisplay').addEventListener('change',e=>{appState.settings.overheadDisplay=e.target.value;saveApp();renderOverhead();});
 $('overheadLabel').addEventListener('input',e=>{appState.settings.overheadLabel=e.target.value;saveApp();renderOverhead();});
 $('exportData').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({version:2,economy,appState},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='typing-buddy-backup-'+localDay()+'.json';a.click();URL.revokeObjectURL(url);$('dataMessage').textContent='Backup exported.';});
